@@ -8,6 +8,7 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, --would require trigger
     deleted_at TIMESTAMP
+    -- need to add a card details field or a new table for it
 );
 
 CREATE TABLE user_friends ( --bridge table for users. M:N rs (1 user can have many friends. 1 friend can have many friends)
@@ -64,6 +65,8 @@ CREATE TABLE balance (
 );
 
 
+--------------------------------------------------------------------------------------------------------------
+                                -- PROCEDURES --
 --pl sql
 CREATE OR REPLACE PROCEDURE add_user (
     p_username users.username%TYPE,
@@ -291,12 +294,15 @@ BEGIN
 END;
 $$;
 
+---------------------------------------------------------------------------------------------------------------
+                                    -- TRIGGERS --
 
 -- constraint of members >= 2 in groups logic
 -- we make a trigger function that checks member count 
 -- then call that function after each insert/delete on members
 CREATE OR REPLACE FUNCTION check_member_count() -- no parameters trigger functions get NEW OLD automatically
-RETURNS TRIGGER $$ 
+RETURNS TRIGGER 
+LANGUAGE plpgsql AS $$ 
 -- returns a trigger type which means thsi function is meant to be called automatically by a trigger
 -- returns a NEW or OLD -> before/after insert or delete row
 DECLARE
@@ -313,11 +319,125 @@ BEGIN
 
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql; 
+$$; 
 
 CREATE TRIGGER trigger_check_member_count
 AFTER INSERT OR DELETE ON MEMBERS
 FOR EACH ROW
 EXECUTE FUNCTION check_member_count();
 
+-- the log trigger for updated_at, created_at and deleted_at
+-- TG_OP basically tells trigger the cause of firing it, based onthat we make cases
+CREATE OR REPLACE FUNCTION trigger_timestamps()
+RETURNS TRIGGER 
+LANGUAGE plpgsql AS $$
+BEGIN
+-- we will check existence of columns because some tables don't have all three
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.created_at IS NOT NULL THEN
+            NEW.created_at := CURRENT_TIMESTAMP;
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+
+    IF TG_OP = 'UPDATE' THEN
+        IF NEW.updated_at IS NOT NULL THEN
+            NEW.updated_at := CURRENT_TIMESTAMP;
+        END IF;
+
+        RETURN NEW;
+    END IF;
+
+    -- this delete logic needs to be looked at again
+    -- DELETE (Soft Delete): we won't completely delete the row but we will update timestamp
+    IF TG_OP = 'DELETE' THEN
+        -- if deleted_at column exists, do soft delete
+        IF OLD.deleted_at IS NOT NULL THEN
+            NEW := OLD; -- we preserve the old data
+            NEW.deleted_at := CURRENT_TIMESTAMP;
+            RETURN NEW;   -- delete becomes update
+        END IF;
+
+        -- if table does not have deleted_at, allow real delete
+        RETURN OLD;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
  
+-- going to link that trigger to all the tables
+CREATE TRIGGER trg_handle_timestamps_users
+BEFORE INSERT OR UPDATE OR DELETE ON users
+FOR EACH ROW
+EXECUTE FUNCTION trigger_timestamps();
+
+CREATE TRIGGER trg_handle_timestamps_groups
+BEFORE INSERT OR UPDATE OR DELETE ON groups
+FOR EACH ROW
+EXECUTE FUNCTION trigger_timestamps();
+
+CREATE TRIGGER trg_handle_timestamps_members -- for this created_at won't work, we need joined_at
+BEFORE INSERT OR UPDATE OR DELETE ON members
+FOR EACH ROW
+EXECUTE FUNCTION trigger_timestamps();
+
+CREATE TRIGGER trg_handle_timestamps_expenses
+BEFORE INSERT OR UPDATE OR DELETE ON expenses
+FOR EACH ROW
+EXECUTE FUNCTION trigger_timestamps();
+
+CREATE TRIGGER trg_handle_timestamps_balance 
+BEFORE INSERT OR UPDATE OR DELETE ON balance
+FOR EACH ROW
+EXECUTE FUNCTION trigger_timestamps();
+
+-- paid_by and paid_at paid_to triggers for logging transactions
+CREATE OR REPLACE FUNCTION trigger_transaction_log()
+RETURNS TRIGGER
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_exists INT;   
+BEGIN
+    -- check if paid_by user exists
+    -- count will be 1 if exists or more if dupes, 0 if doesnt, username = NEW.paid_by condition
+    /* we can also do SELECT 1 EXISTS
+        IF NOT EXISTS (
+        SELECT 1 FROM users WHERE username = NEW.paid_by
+        ) THEN
+        RAISE EXCEPTION 'User % does not exist', NEW.paid_by;
+        END IF;
+    */
+    SELECT COUNT(*) INTO v_exists
+    FROM users
+    WHERE username = NEW.paid_by;
+
+    IF v_exists = 0 THEN
+        RAISE EXCEPTION 'User % does not exist', NEW.paid_by;
+    END IF;
+
+    -- check if paid_to user exists
+    SELECT COUNT(*) INTO v_exists
+    FROM users
+    WHERE username = NEW.paid_to;
+
+    IF v_exists = 0 THEN
+        RAISE EXCEPTION 'User % does not exist', NEW.paid_to;
+    END IF;
+
+    -- if both exist then we log
+    NEW.paid_at := CURRENT_TIMESTAMP;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_handle_transactions
+BEFORE INSERT OR UPDATE OR DELETE ON transactions
+FOR EACH ROW
+EXECUTE FUNCTION trigger_transaction_log();
+
+
