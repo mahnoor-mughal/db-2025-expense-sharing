@@ -27,8 +27,8 @@ CREATE TABLE groups (
 );
 
 CREATE TABLE members ( --bridge table
-    user_id SERIAL,
-    group_id SERIAL,
+    user_id,
+    group_id,
     joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP,
     PRIMARY KEY (user_id, group_id),
@@ -55,7 +55,7 @@ CREATE TABLE transactions (
 
 CREATE TABLE balance (
     balance_id SERIAL PRIMARY KEY,
-    group_id SERIAL REFERENCES groups(group_id),
+    group_id REFERENCES groups(group_id),
     lender VARCHAR(30),
     borrower VARCHAR(30),
     amount INT,
@@ -112,9 +112,9 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE users
-    SET password = p_new_password
+    SET password = p_new_pw
     WHERE user_id = p_user_id
-    AND password = p_old_password;
+    AND password = p_old_pw;
 
     IF NOT FOUND THEN  
         RAISE EXCEPTION 'cannot update password: invalid user id or old password doesnt match';
@@ -205,11 +205,10 @@ BEGIN
     VALUES(p_group_name, p_created_by, p_description, CURRENT_TIMESTAMP)
     RETURNING group_id INTO new_group_id;
 
-    INSERT INTO members(group_id, user_id, joined_at)
+    INSERT INTO members(group_id, username, joined_at)
     VALUES (new_group_id, p_created_by, CURRENT_TIMESTAMP);
 
     RAISE NOTICE 'Group % created with ID % by user %', p_group_name, new_group_id, p_created_by;
-
 END;
 $$;
 
@@ -226,6 +225,7 @@ BEGIN
 END;
 $$;
 
+'
 --edit group name, add or remove members
 CREATE OR REPLACE PROCEDURE edit_group_details (
     p_group_id groups.group_id%TYPE,
@@ -249,8 +249,8 @@ BEGIN
         ELSE IF p_action = 'REMOVE' THEN
             CALL remove_friend(--params)
 END;
-
 $$;
+'
 
 CREATE OR REPLACE PROCEDURE add_expense ( --what exactly does expense table do
     p_group_id expenses.group_id%TYPE,
@@ -263,15 +263,16 @@ AS $$
 BEGIN
     --confirm that paid_by is a member of group_id
     --duplicate expenses ?? what 2 do
-    INSERT INTO expenses(group_name, amount, paid_by, created_at)
+    INSERT INTO expenses(group_id, amount, paid_by, created_at)
     VALUES (p_group_id, p_amount, p_paid_by, CURRENT_TIMESTAMP);
 
     RAISE NOTICE 'Expense added successfully';
 END;
 $$;
 
+'
 CREATE OR REPLACE PROCEDURE remove_expense(
 
 )
-
+'
  
