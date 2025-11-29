@@ -270,9 +270,54 @@ BEGIN
 END;
 $$;
 
-'
-CREATE OR REPLACE PROCEDURE remove_expense(
 
+CREATE OR REPLACE PROCEDURE remove_expense(
+    p_expense_id expenses.expense_id%TYPE  -- parameter taken
 )
-'
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NOT EXISTS ( -- check if expense exists
+        SELECT 1 
+        FROM expenses 
+        WHERE expense_id = p_expense_id) 
+    THEN RAISE EXCEPTION 'Expense % does not exist', p_expense_id;
+    END IF;
+
+    DELETE FROM expenses
+    WHERE expense_id = p_expense_id;
+
+    RAISE NOTICE 'Expense removed successfully';
+END;
+$$;
+
+
+-- constraint of members >= 2 in groups logic
+-- we make a trigger function that checks member count 
+-- then call that function after each insert/delete on members
+CREATE OR REPLACE FUNCTION check_member_count() -- no parameters trigger functions get NEW OLD automatically
+RETURNS TRIGGER $$ 
+-- returns a trigger type which means thsi function is meant to be called automatically by a trigger
+-- returns a NEW or OLD -> before/after insert or delete row
+DECLARE
+    v_member_count INT;
+BEGIN
+    SELECT COUNT(*) INTO v_member_count
+    FROM MEMBERS
+    WHERE group_id = NEW.group_id;  -- new.group_id is linked to the row that fired this trigger
+
+    IF v_member_count < 2 THEN
+        RAISE EXCEPTION "Group % must have atleast 2 members", NEW.group_id; -- % by new.group_id
+
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql; 
+
+CREATE TRIGGER trigger_check_member_count
+AFTER INSERT OR DELETE ON MEMBERS
+FOR EACH ROW
+EXECUTE FUNCTION check_member_count();
+
  
