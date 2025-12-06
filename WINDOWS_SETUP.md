@@ -19,14 +19,16 @@ Quick setup guide for testing the backend on Windows.
 ### Option A: Using pgAdmin 4
 1. Open pgAdmin 4
 2. Connect to PostgreSQL (localhost)
-3. Right-click "Databases" → "Create" → "Database"
+3. Right-click "Servers" → "Register..." → "Server"
 4. Name: `we_pay`
-5. Click "Save"
-6. Right-click `we_pay` → "Query Tool"
-7. Copy and paste entire `proj1.sql` file
-8. Click Execute (▶️ button)
+5. Go to Connections Tab
+6. Host name: localhost, Port: 5432, Username: your windows username
+7. Click "Save"
+8. Right-click `we_pay` → "Query Tool"
+9. Copy and paste entire `proj1.sql` file
+10. Click Execute (▶️ button)
 
-### Option B: Using Command Line
+### Option B: Using Command Line (Preferred)
 ```cmd
 cd "C:\Program Files\PostgreSQL\15\bin"
 psql -U postgres
@@ -38,6 +40,7 @@ CREATE DATABASE we_pay;
 \i C:/path/to/proj1.sql
 \q
 ```
+After this, you can set up the connection as above in pgAdmin 4, but skip the 8th instruction and onwards.
 
 ## 3. Setup Backend
 
