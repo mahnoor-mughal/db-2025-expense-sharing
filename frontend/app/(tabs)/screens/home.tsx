@@ -8,20 +8,25 @@ export default function HomeScreen() {
 
       {/* App Bar */}
       <View style={styles.appBar}>
-        <Text style={styles.appBarText}>Expense Sharing App</Text>
+        <Text style={styles.appBarText}>WePay</Text>
       </View>
 
       {/* Content */}
       <View style={styles.content}>
 
-        {/* Box 1 */}
-        <View style={styles.box}>
-          <Text style={styles.boxText}>Box 1: Your Groups</Text>
+        {/* Balance */}
+        <View style={styles.balanceBox}>
+          <Text style={styles.boxText}>Balance</Text>
         </View>
 
-        {/* Box 2 */}
-        <View style={[styles.box, { backgroundColor: "#cceaff" }]}>
-          <Text style={styles.boxText}>Box 2: Recent Expenses</Text>
+        {/* owed and owe boxes */}
+        <View style={styles.row}>
+          <View style={[styles.debtBox, { backgroundColor: "#cceaff" }]}>
+            <Text style={styles.boxText}>Debt</Text>
+          </View>
+          <View style={[styles.owedBox, { backgroundColor: "#94d1fcff" }]}>
+            <Text style={styles.boxText}>Owed</Text>
+          </View>
         </View>
 
       </View>
@@ -40,13 +45,13 @@ const styles = StyleSheet.create({
   appBar: {
     width: "100%",
     padding: 20,
-    backgroundColor: "#007bff",
+    backgroundColor: "#BAD6D1",
     justifyContent: "center",
     alignItems: "center",
     elevation: 0, 
   },
   appBarText: {
-    color: "#fff",
+    color: "#060606ff",
     fontSize: 18,
     fontWeight: "bold",
   },
@@ -59,11 +64,17 @@ const styles = StyleSheet.create({
     gap: 20,
   },
 
-  /* Boxes */
-  box: {
+  // WIDGETS
+  /* Row */
+  row: {
+    flexDirection: "row",
     width: "85%",
-    padding: 20,
-    backgroundColor: "#ffd6d6",
+  },
+  /* Balance box */
+  balanceBox: {
+    width: "85%",
+    padding: 60,
+    backgroundColor: "#DACBDB",
     borderRadius: 10,
     alignItems: "center",
   },
@@ -71,4 +82,34 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
+
+  /* debt box */
+  debtBox: {
+    width: "50%",
+    padding: 60,
+    backgroundColor: "#DACBDB",
+    alignItems: "center",
+    borderBottomLeftRadius: 10,
+    borderTopLeftRadius: 10,
+
+  },
+  debtText: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
+  /* owed box */
+  owedBox: {
+    width: "50%",
+    padding: 60,
+    backgroundColor: "#DAA38F",
+    borderBottomRightRadius: 10,
+    borderTopRightRadius: 10,
+    alignItems: "center",
+  },
+  owedText: {
+    fontSize: 16,
+    fontWeight: "600",
+  },
+
 });
