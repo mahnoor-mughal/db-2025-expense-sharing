@@ -13,6 +13,7 @@ export default function HomeScreen() {
 
       {/* Content */}
       <View style={styles.content}>
+        <Text style={styles.welcomeText}>Welcome User</Text>
 
         {/* Balance */}
         <View style={styles.balanceBox}>
@@ -24,7 +25,7 @@ export default function HomeScreen() {
           <View style={[styles.debtBox, { backgroundColor: "#cceaff" }]}>
             <Text style={styles.boxText}>Debt</Text>
           </View>
-          <View style={[styles.owedBox, { backgroundColor: "#94d1fcff" }]}>
+          <View style={[styles.owedBox, { backgroundColor: "#8bbadcff" }]}>
             <Text style={styles.boxText}>Owed</Text>
           </View>
         </View>
@@ -55,6 +56,13 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
   },
+
+  welcomeText: {
+    fontSize: 24,
+    fontWeight: "600",
+    textAlign: "left",
+    justifyContent: "flex-start", // need ths to not be in center, but to the left
+  },  
 
   /* Main Content */
   content: {
@@ -87,7 +95,6 @@ const styles = StyleSheet.create({
   debtBox: {
     width: "50%",
     padding: 60,
-    backgroundColor: "#DACBDB",
     alignItems: "center",
     borderBottomLeftRadius: 10,
     borderTopLeftRadius: 10,
@@ -102,7 +109,6 @@ const styles = StyleSheet.create({
   owedBox: {
     width: "50%",
     padding: 60,
-    backgroundColor: "#DAA38F",
     borderBottomRightRadius: 10,
     borderTopRightRadius: 10,
     alignItems: "center",
