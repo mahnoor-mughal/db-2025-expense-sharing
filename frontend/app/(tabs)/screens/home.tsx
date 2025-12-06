@@ -1,11 +1,12 @@
-import { View, Text, StyleSheet } from 'react-native';
-import React from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React from "react";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
-
+      
       {/* App Bar */}
       <View style={styles.appBar}>
         <Text style={styles.appBarText}>WePay</Text>
@@ -13,24 +14,44 @@ export default function HomeScreen() {
 
       {/* Content */}
       <View style={styles.content}>
-        <Text style={styles.welcomeText}>Welcome User</Text>
+        
+        <Text style={styles.welcomeText}>Welcome, Username </Text>
 
         {/* Balance */}
         <View style={styles.balanceBox}>
-          <Text style={styles.boxText}>Balance</Text>
+          <Text style={styles.boxTitle}>Your Balance</Text>
+          <Text style={styles.amount}>$0.00</Text>
         </View>
 
         {/* owed and owe boxes */}
         <View style={styles.row}>
-          <View style={[styles.debtBox, { backgroundColor: "#cceaff" }]}>
-            <Text style={styles.boxText}>Debt</Text>
+          <View style={[styles.smallBox, { backgroundColor: "#cceaff" }]}>
+            <Text style={styles.boxTitle}>You Owe</Text>
+            <Text style={styles.subAmount}>$0.00</Text>
           </View>
-          <View style={[styles.owedBox, { backgroundColor: "#8bbadcff" }]}>
-            <Text style={styles.boxText}>Owed</Text>
+
+          <View style={[styles.smallBox, { backgroundColor: "#8bbadc" }]}>
+            <Text style={styles.boxTitle}>You’re Owed</Text>
+            <Text style={styles.subAmount}>$0.00</Text>
           </View>
         </View>
-
       </View>
+
+      {/* What’s New */}
+    <View style={styles.whatsNewContainer}>
+
+      {/* Pull Handle */}
+      <View style={styles.pullHandle} />
+
+      {/* Up Arrow */}
+      <Ionicons name="chevron-up" size={26} color="#777" style={{ marginBottom: 10 }} />
+
+      <Text style={styles.whatsNewTitle}>What's New</Text>
+      <Text style={styles.whatsNewText}>
+        No recent activity yet. Start by adding friends!
+      </Text>
+    </View>
+
 
     </SafeAreaView>
   );
@@ -45,77 +66,104 @@ const styles = StyleSheet.create({
   /* App Bar */
   appBar: {
     width: "100%",
-    padding: 20,
+    paddingVertical: 20,
     backgroundColor: "#BAD6D1",
     justifyContent: "center",
     alignItems: "center",
-    elevation: 0, 
   },
   appBarText: {
-    color: "#060606ff",
-    fontSize: 18,
-    fontWeight: "bold",
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#060606",
   },
-
-  welcomeText: {
-    fontSize: 24,
-    fontWeight: "600",
-    textAlign: "left",
-    justifyContent: "flex-start", // need ths to not be in center, but to the left
-  },  
 
   /* Main Content */
   content: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 20,
+    paddingHorizontal: 20,
+    paddingTop: 10, // small, because spacing is added in welcomeText
   },
 
-  // WIDGETS
-  /* Row */
+  welcomeText: {
+    fontSize: 24,
+    fontWeight: "700",
+    marginTop: 25,      // More space under AppBar
+    marginBottom: 25,   // More space before boxes
+  },
+
+  /* Balance Box */
+  balanceBox: {
+    width: "100%",
+    backgroundColor: "#DACBDB",
+    borderRadius: 16,
+    paddingVertical: 40,
+    alignItems: "center",
+    marginBottom: 20,
+  },
+
+  boxTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+  },
+
+  amount: {
+    fontSize: 36,
+    fontWeight: "800",
+    marginTop: 10,
+  },
+
+  /* Debt / Owed Boxes */
   row: {
     flexDirection: "row",
-    width: "85%",
-  },
-  /* Balance box */
-  balanceBox: {
-    width: "85%",
-    padding: 60,
-    backgroundColor: "#DACBDB",
-    borderRadius: 10,
-    alignItems: "center",
-  },
-  boxText: {
-    fontSize: 16,
-    fontWeight: "600",
+    justifyContent: "space-between",
+    marginBottom: 15,
   },
 
-  /* debt box */
-  debtBox: {
-    width: "50%",
-    padding: 60,
-    alignItems: "center",
-    borderBottomLeftRadius: 10,
-    borderTopLeftRadius: 10,
-
-  },
-  debtText: {
-    fontSize: 16,
-    fontWeight: "600",
-  },
-
-  /* owed box */
-  owedBox: {
-    width: "50%",
-    padding: 60,
-    borderBottomRightRadius: 10,
-    borderTopRightRadius: 10,
+  smallBox: {
+    width: "48%",
+    borderRadius: 16,
+    paddingVertical: 40,
     alignItems: "center",
   },
-  owedText: {
-    fontSize: 16,
-    fontWeight: "600",
+
+  subAmount: {
+    marginTop: 10,
+    fontSize: 22,
+    fontWeight: "700",
+  },
+
+  /* What's New Bottom Card */
+  whatsNewContainer: {
+    width: "100%",
+    backgroundColor: "#bad6d175",
+    padding: 25,
+    paddingTop: 15,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    elevation: 0,
+    alignItems: "center",
+    minHeight: 160,        
+  },
+
+  /* The little pull-up bar */
+  pullHandle: {
+    width: 45,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "#ccc",
+    marginBottom: 6,
+  },
+
+  whatsNewTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    marginBottom: 6,
+  },
+
+  whatsNewText: {
+    color: "#555",
+    textAlign: "center",
+    fontSize: 15,
   },
 
 });
