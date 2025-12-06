@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Lock files (keep one based on your preference)
+# Uncomment the one you DON'T use:
+# pnpm-lock.yaml
+# package-lock.json
+
+# Environment variables
+.env
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Testing
+coverage/
+.nyc_output/

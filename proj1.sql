@@ -50,7 +50,7 @@ CREATE TABLE card_info (
     user_id INT REFERENCES users(user_id) ON DELETE CASCADE,
     card_number VARCHAR(16) NOT NULL,
     expiry_date DATE NOT NULL,
-    cvc VARCHAR(4) NOT NULL,
+    cvv VARCHAR(4) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -59,7 +59,8 @@ CREATE TABLE transactions (
     paid_by INT REFERENCES users(user_id), --user must exist
     paid_to INT REFERENCES users(user_id), --user must exist
     paid_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    amount INT NOT NULL CHECK (amount >0)
+    amount INT NOT NULL CHECK (amount >0),
+    group_id INT REFERENCES groups(group_id)
 );
 
 CREATE TABLE balance (
