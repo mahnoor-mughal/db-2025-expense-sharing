@@ -29,7 +29,7 @@ export default function LoginScreen() {
     setIsLoading(true);
     try {
       await login(username, password);
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/home');
     } catch (error: any) {
       Alert.alert('Login Failed', error.message);
     } finally {

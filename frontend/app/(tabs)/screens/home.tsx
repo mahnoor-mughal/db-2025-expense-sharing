@@ -1,20 +1,41 @@
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
 import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useAuth } from "../../../contexts/AuthContext";
 
 export default function HomeScreen() {
+  const { user, logout } = useAuth();
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Logout',
+          style: 'destructive',
+          onPress: () => logout(),
+        },
+      ]
+    );
+  };
+
   return (
     <SafeAreaView style={styles.container}>
 
       {/* App Bar */}
       <View style={styles.appBar}>
         <Text style={styles.appBarText}>WePay</Text>
+        <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+          <Ionicons name="log-out-outline" size={24} color="#060606" />
+        </TouchableOpacity>
       </View>
 
       {/* Content */}
       <View style={styles.content}>
-        <Text style={styles.welcomeText}>Welcome, Username 👋</Text>
+        <Text style={styles.welcomeText}>Welcome, {user?.username || 'User'} 👋</Text>
 
         {/* Balance */}
         <View style={styles.balanceBox}>
@@ -56,8 +77,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fff",
   },
-
-  /* App Bar */
   appBar: {
     width: "100%",
     paddingVertical: 22,
@@ -72,21 +91,21 @@ const styles = StyleSheet.create({
     color: "#060606",
     letterSpacing: 0.5,
   },
-
-  /* Main Content */
+  logoutButton: {
+    position: 'absolute',
+    right: 20,
+    padding: 4,
+  },
   content: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 20,
   },
-
   welcomeText: {
     fontSize: 26,
     fontWeight: "700",
     marginBottom: 25,
   },
-
-  /* Balance Box */
   balanceBox: {
     width: "100%",
     backgroundColor: "#DACBDB",
@@ -99,24 +118,19 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 3,
   },
-
   boxTitle: {
     fontSize: 18,
     fontWeight: "600",
   },
-
   amount: {
     fontSize: 38,
     fontWeight: "800",
     marginTop: 8,
   },
-
-  /* Debt / Owed Boxes */
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
   },
-
   smallBox: {
     width: "48%",
     borderRadius: 20,
@@ -127,22 +141,17 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 2,
   },
-
   oweBox: {
     backgroundColor: "#cceaff",
   },
-
   owedBox: {
     backgroundColor: "#8bbadc",
   },
-
   subAmount: {
     marginTop: 8,
     fontSize: 22,
     fontWeight: "700",
   },
-
-  /* What's New Section */
   whatsNewContainer: {
     width: "100%",
     backgroundColor: "#bad6d175",
@@ -154,7 +163,6 @@ const styles = StyleSheet.create({
     minHeight: 165,
     elevation: 0,
   },
-
   pullHandle: {
     width: 45,
     height: 5,
@@ -162,13 +170,11 @@ const styles = StyleSheet.create({
     backgroundColor: "#ccc",
     marginBottom: 6,
   },
-
   whatsNewTitle: {
     fontSize: 20,
     fontWeight: "700",
     marginBottom: 6,
   },
-
   whatsNewText: {
     color: "#555",
     textAlign: "center",

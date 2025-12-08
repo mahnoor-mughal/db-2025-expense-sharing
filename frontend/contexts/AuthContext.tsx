@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { router } from 'expo-router';
 import authService, { User } from '../services/authService';
 
 interface AuthContextType {
@@ -64,8 +65,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await authService.logout();
       setUser(null);
       setIsAuthenticated(false);
+      router.replace('/login');
     } catch (error) {
       console.error('Logout failed:', error);
+      // Still logout on error
+      setUser(null);
+      setIsAuthenticated(false);
+      router.replace('/login');
     }
   };
 

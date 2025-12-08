@@ -9,9 +9,9 @@ export default function Index() {
   useEffect(() => {
     if (!isLoading) {
       if (isAuthenticated) {
-        router.replace('/(tabs)/screens/home' as any);
+        router.replace('/(tabs)/home');
       } else {
-        router.replace('/login' as any);
+        router.replace('/login');
       }
     }
   }, [isAuthenticated, isLoading]);

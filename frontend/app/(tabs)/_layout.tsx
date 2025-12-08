@@ -62,6 +62,12 @@ export default function TabLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="screens"
+        options={{
+          href: null, // Hide this route from tabs
+        }}
+      />
     </Tabs>
   );
 }

@@ -42,7 +42,7 @@ export default function RegisterScreen() {
     setIsLoading(true);
     try {
       await register(username, email, password);
-      router.replace('/(tabs)');
+      router.replace('/(tabs)/home');
     } catch (error: any) {
       Alert.alert('Registration Failed', error.message);
     } finally {
