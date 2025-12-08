@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 48,
     fontWeight: 'bold',
-    color: '#2196F3',
+    color: '#000000ff',
     textAlign: 'center',
     marginBottom: 10,
   },
@@ -124,15 +124,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderWidth: 1,
     borderColor: '#ddd',
-    borderRadius: 8,
+    borderRadius: 16,
     padding: 15,
     fontSize: 16,
     marginBottom: 15,
   },
   button: {
-    backgroundColor: '#2196F3',
+    backgroundColor: '#598fb6ff',
     padding: 15,
-    borderRadius: 8,
+    borderRadius: 16,
     alignItems: 'center',
     marginTop: 10,
   },
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   linkText: {
-    color: '#2196F3',
+    color: '#1b75beff',
     fontSize: 16,
   },
 });

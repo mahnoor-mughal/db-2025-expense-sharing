@@ -58,8 +58,8 @@ export default function RegisterScreen() {
       >
         <ScrollView contentContainerStyle={styles.scrollContent}>
           <View style={styles.content}>
-            <Text style={styles.title}>Create Account</Text>
-            <Text style={styles.subtitle}>Join WePay today</Text>
+            <Text style={styles.title}>WePay</Text>
+            <Text style={styles.subtitle}>Create your account</Text>
 
             <View style={styles.form}>
               <TextInput
@@ -68,7 +68,6 @@ export default function RegisterScreen() {
                 value={username}
                 onChangeText={setUsername}
                 autoCapitalize="none"
-                autoCorrect={false}
               />
 
               <TextInput
@@ -76,9 +75,8 @@ export default function RegisterScreen() {
                 placeholder="Email"
                 value={email}
                 onChangeText={setEmail}
-                autoCapitalize="none"
                 keyboardType="email-address"
-                autoCorrect={false}
+                autoCapitalize="none"
               />
 
               <TextInput
@@ -87,7 +85,6 @@ export default function RegisterScreen() {
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
-                autoCapitalize="none"
               />
 
               <TextInput
@@ -96,7 +93,6 @@ export default function RegisterScreen() {
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 secureTextEntry
-                autoCapitalize="none"
               />
 
               <TouchableOpacity
@@ -115,7 +111,9 @@ export default function RegisterScreen() {
                 style={styles.linkButton}
                 onPress={() => router.back()}
               >
-                <Text style={styles.linkText}>Already have an account? Login</Text>
+                <Text style={styles.linkText}>
+                  Already have an account? Login
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -135,16 +133,15 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
+    justifyContent: 'center',
   },
   content: {
-    flex: 1,
-    justifyContent: 'center',
     padding: 20,
   },
   title: {
-    fontSize: 36,
+    fontSize: 48,
     fontWeight: 'bold',
-    color: '#2196F3',
+    color: '#000',
     textAlign: 'center',
     marginBottom: 10,
   },
@@ -159,17 +156,17 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: '#fff',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 15,
+    borderRadius: 16,
+    padding: 14,
     fontSize: 16,
     marginBottom: 15,
   },
   button: {
-    backgroundColor: '#2196F3',
+    backgroundColor: '#598fb6ff',
     padding: 15,
-    borderRadius: 8,
+    borderRadius: 16,
     alignItems: 'center',
     marginTop: 10,
   },
@@ -186,7 +183,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   linkText: {
-    color: '#2196F3',
+    color: '#1b75beff',
     fontSize: 16,
+    //fontWeight: '500',
   },
 });

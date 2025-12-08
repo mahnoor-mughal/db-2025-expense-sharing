@@ -1,152 +1,51 @@
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from "react-native";
-import React, { useEffect, useState } from "react";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useAuth } from "@/contexts/AuthContext";
-import { router } from "expo-router";
-import groupService from "@/services/groupService";
-import expenseService from "@/services/expenseService";
-
-interface BalanceSummary {
-  totalBalance: number;
-  youOwe: number;
-  youAreOwed: number;
-}
 
 export default function HomeScreen() {
-  const { user, logout } = useAuth();
-  const [balance, setBalance] = useState<BalanceSummary>({
-    totalBalance: 0,
-    youOwe: 0,
-    youAreOwed: 0,
-  });
-  const [isLoading, setIsLoading] = useState(true);
-
-  useEffect(() => {
-    loadBalances();
-  }, []);
-
-  const loadBalances = async () => {
-    setIsLoading(true);
-    try {
-      // Get all user's groups
-      const groups = await groupService.getUserGroups();
-      
-      let totalOwed = 0;
-      let totalOwing = 0;
-
-      // For each group, get the user's balance
-      for (const group of groups) {
-        try {
-          const balances = await expenseService.getUserBalance(group.group_id);
-          
-          // Sum up all balances
-          balances.forEach(bal => {
-            const amount = bal.amount_owed || 0;
-            if (amount < 0) {
-              // Negative means user owes money
-              totalOwing += Math.abs(amount);
-            } else if (amount > 0) {
-              // Positive means user is owed money
-              totalOwed += amount;
-            }
-          });
-        } catch (error) {
-          console.error(`Error loading balance for group ${group.group_id}:`, error);
-        }
-      }
-
-      setBalance({
-        totalBalance: totalOwed - totalOwing,
-        youOwe: totalOwing,
-        youAreOwed: totalOwed,
-      });
-    } catch (error) {
-      console.error('Error loading balances:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleLogout = () => {
-    Alert.alert(
-      "Logout",
-      "Are you sure you want to logout?",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Logout",
-          style: "destructive",
-          onPress: async () => {
-            await logout();
-            router.replace('/login' as any);
-          },
-        },
-      ]
-    );
-  };
-
   return (
     <SafeAreaView style={styles.container}>
-      
+
       {/* App Bar */}
       <View style={styles.appBar}>
         <Text style={styles.appBarText}>WePay</Text>
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={24} color="#060606" />
-        </TouchableOpacity>
       </View>
 
       {/* Content */}
       <View style={styles.content}>
-        
-        <Text style={styles.welcomeText}>Welcome, {user?.username || 'User'}</Text>
+        <Text style={styles.welcomeText}>Welcome, Username 👋</Text>
 
-        {isLoading ? (
-          <View style={{ padding: 40, alignItems: 'center' }}>
-            <ActivityIndicator size="large" color="#2196F3" />
+        {/* Balance */}
+        <View style={styles.balanceBox}>
+          <Text style={styles.boxTitle}>Your Balance</Text>
+          <Text style={styles.amount}>$0.00</Text>
+        </View>
+
+        {/* Owe / Owed Boxes */}
+        <View style={styles.row}>
+          <View style={[styles.smallBox, styles.oweBox]}>
+            <Text style={styles.boxTitle}>You Owe</Text>
+            <Text style={styles.subAmount}>$0.00</Text>
           </View>
-        ) : (
-          <>
-            {/* Balance */}
-            <View style={styles.balanceBox}>
-              <Text style={styles.boxTitle}>Your Balance</Text>
-              <Text style={[styles.amount, { color: balance.totalBalance >= 0 ? '#2e7d32' : '#c62828' }]}>
-                ₨ {balance.totalBalance.toFixed(2)}
-              </Text>
-            </View>
 
-            {/* owed and owe boxes */}
-            <View style={styles.row}>
-              <View style={[styles.smallBox, { backgroundColor: "#cceaff" }]}>
-                <Text style={styles.boxTitle}>You Owe</Text>
-                <Text style={styles.subAmount}>₨ {balance.youOwe.toFixed(2)}</Text>
-              </View>
-
-              <View style={[styles.smallBox, { backgroundColor: "#8bbadc" }]}>
-                <Text style={styles.boxTitle}>You're Owed</Text>
-                <Text style={styles.subAmount}>₨ {balance.youAreOwed.toFixed(2)}</Text>
-              </View>
-            </View>
-          </>
-        )}
+          <View style={[styles.smallBox, styles.owedBox]}>
+            <Text style={styles.boxTitle}>You’re Owed</Text>
+            <Text style={styles.subAmount}>$0.00</Text>
+          </View>
+        </View>
       </View>
 
       {/* What's New */}
       <View style={styles.whatsNewContainer}>
+        <View style={styles.pullHandle} />
+        <Ionicons name="chevron-up" size={26} color="#777" style={{ marginBottom: 6 }} />
 
-      {/* Pull Handle */}
-      <View style={styles.pullHandle} />
-
-      {/* Up Arrow */}
-      <Ionicons name="chevron-up" size={26} color="#777" style={{ marginBottom: 10 }} />
-
-      <Text style={styles.whatsNewTitle}>What's New</Text>
-      <Text style={styles.whatsNewText}>
-        No recent activity yet. Start by adding friends!
-      </Text>
-    </View>
-
+        <Text style={styles.whatsNewTitle}>What's New</Text>
+        <Text style={styles.whatsNewText}>
+          No recent activity yet. Start by adding friends!
+        </Text>
+      </View>
 
     </SafeAreaView>
   );
@@ -161,46 +60,44 @@ const styles = StyleSheet.create({
   /* App Bar */
   appBar: {
     width: "100%",
-    paddingVertical: 20,
-    paddingHorizontal: 20,
+    paddingVertical: 22,
     backgroundColor: "#BAD6D1",
-    flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
+    elevation: 0,
   },
   appBarText: {
-    fontSize: 20,
-    fontWeight: "700",
+    fontSize: 22,
+    fontWeight: "800",
     color: "#060606",
-  },
-  logoutButton: {
-    position: "absolute",
-    right: 20,
-    padding: 5,
+    letterSpacing: 0.5,
   },
 
   /* Main Content */
   content: {
     flex: 1,
     paddingHorizontal: 20,
-    paddingTop: 10, // small, because spacing is added in welcomeText
+    paddingTop: 20,
   },
 
   welcomeText: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: "700",
-    marginTop: 25,      // More space under AppBar
-    marginBottom: 25,   // More space before boxes
+    marginBottom: 25,
   },
 
   /* Balance Box */
   balanceBox: {
     width: "100%",
     backgroundColor: "#DACBDB",
-    borderRadius: 16,
-    paddingVertical: 40,
+    borderRadius: 20,
+    paddingVertical: 45,
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 25,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
 
   boxTitle: {
@@ -209,45 +106,55 @@ const styles = StyleSheet.create({
   },
 
   amount: {
-    fontSize: 36,
+    fontSize: 38,
     fontWeight: "800",
-    marginTop: 10,
+    marginTop: 8,
   },
 
   /* Debt / Owed Boxes */
   row: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 15,
   },
 
   smallBox: {
     width: "48%",
-    borderRadius: 16,
-    paddingVertical: 40,
+    borderRadius: 20,
+    paddingVertical: 35,
     alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+
+  oweBox: {
+    backgroundColor: "#cceaff",
+  },
+
+  owedBox: {
+    backgroundColor: "#8bbadc",
   },
 
   subAmount: {
-    marginTop: 10,
+    marginTop: 8,
     fontSize: 22,
     fontWeight: "700",
   },
 
-  /* What's New Bottom Card */
+  /* What's New Section */
   whatsNewContainer: {
     width: "100%",
     backgroundColor: "#bad6d175",
     padding: 25,
     paddingTop: 15,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    elevation: 0,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
     alignItems: "center",
-    minHeight: 160,        
+    minHeight: 165,
+    elevation: 0,
   },
 
-  /* The little pull-up bar */
   pullHandle: {
     width: 45,
     height: 5,
@@ -266,6 +173,6 @@ const styles = StyleSheet.create({
     color: "#555",
     textAlign: "center",
     fontSize: 15,
+    lineHeight: 20,
   },
-
 });
