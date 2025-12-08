@@ -9,6 +9,9 @@ router.use(authMiddleware);
 // POST /api/expenses - Add new expense
 router.post('/', expenseController.addExpense);
 
+// GET /api/expenses/all - Get all user's expenses across all groups
+router.get('/all', expenseController.getAllUserExpenses);
+
 // GET /api/expenses/group/:groupId - Get all expenses in group
 router.get('/group/:groupId', expenseController.getGroupExpenses);
 

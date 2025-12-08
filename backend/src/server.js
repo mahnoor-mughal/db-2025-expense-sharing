@@ -83,7 +83,7 @@ app.listen(PORT, () => {
   console.log(`
 ╔═══════════════════════════════════════╗
 ║   WePay API Server                    ║
-║   Running on http://localhost:${PORT}   ║
+║   Running on http://localhost:${PORT}     ║
 ╚═══════════════════════════════════════╝
   `);
 });

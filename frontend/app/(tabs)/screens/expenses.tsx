@@ -1,348 +1,455 @@
-import React, { JSX, useEffect, useMemo, useRef, useState } from "react";
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
+  FlatList,
   Modal,
   TextInput,
-  Animated,
+  Alert,
+  ActivityIndicator,
   ScrollView,
-  FlatList,
-  Keyboard,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
-
-interface Friend {
-  id: string;
-  name: string;
-  amountOwed?: number;
-  status?: "approved" | "pending";
-}
-
-interface Expense {
-  id: string;
-  description: string;
-  amount: number;
-}
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import expenseService, { Expense } from '../../../services/expenseService';
+import groupService from '../../../services/groupService';
 
 interface Group {
-  id: string;
-  name: string;
-  members: Friend[];
-  expenses: Expense[];
+  group_id: number;
+  group_name: string;
 }
 
-interface SelectedEntity {
-  kind: "friend" | "group";
-  payload: Friend | Group;
-}
-
-export default function ExpensesScreen(): JSX.Element {
-  const [showToast, setShowToast] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string>("");
-  const [modalVisible, setModalVisible] = useState<boolean>(false);
-  const [selected, setSelected] = useState<SelectedEntity | null>(null);
-  const [amount, setAmount] = useState<string>("");
-  const [searchText, setSearchText] = useState<string>("");
-  const [showAddFriendModal, setShowAddFriendModal] = useState<boolean>(false);
-  const [showAddGroupModal, setShowAddGroupModal] = useState<boolean>(false);
-  const [addingExpense, setAddingExpense] = useState<boolean>(false);
-
-  const [newGroupName, setNewGroupName] = useState<string>("");
-  const [newGroupMembers, setNewGroupMembers] = useState<Set<string>>(new Set());
-  const [newExpenseDesc, setNewExpenseDesc] = useState<string>("");
-  const [newExpenseAmount, setNewExpenseAmount] = useState<string>("");
-
-  const [friends, setFriends] = useState<Friend[]>([]);
+export default function ExpensesScreen() {
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [modalVisible, setModalVisible] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const toastOpacity = useRef(new Animated.Value(0)).current;
+  // Form state
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null);
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState('');
 
   useEffect(() => {
-    setFriends([
-      { id: "1", name: "Aabeerah", amountOwed: 250 },
-      { id: "2", name: "Mahnoor", amountOwed: 450 },
-      { id: "3", name: "Saad", amountOwed: 0 },
-    ]);
+    loadData();
   }, []);
 
-  const showToastMessage = (message: string) => {
-    setToastMessage(message);
-    setShowToast(true);
-    Animated.timing(toastOpacity, { toValue: 1, duration: 250, useNativeDriver: true }).start();
-    setTimeout(() => {
-      Animated.timing(toastOpacity, { toValue: 0, duration: 250, useNativeDriver: true }).start(() =>
-        setShowToast(false)
-      );
-    }, 2000);
-  };
-
-  const filteredFriends = useMemo(() => {
-    const norm = searchText.trim().toLowerCase();
-    if (!norm) return friends;
-    return friends.filter((f) => f.name.toLowerCase().includes(norm));
-  }, [friends, searchText]);
-
-  const filteredGroups = useMemo(() => {
-    const norm = searchText.trim().toLowerCase();
-    if (!norm) return groups;
-    return groups.filter(
-      (g) => g.name.toLowerCase().includes(norm) || g.members.some((m) => m.name.toLowerCase().includes(norm))
-    );
-  }, [groups, searchText]);
-
-  const toggleGroupMember = (id: string) => {
-    const newSet = new Set(newGroupMembers);
-    if (newSet.has(id)) newSet.delete(id);
-    else newSet.add(id);
-    setNewGroupMembers(newSet);
-  };
-
-  const openGroupModal = (group: Group) => {
-    setSelected({ kind: "group", payload: group });
-    setAddingExpense(false);
-    setModalVisible(true);
-  };
-
-  const closeModal = () => {
-    setSelected(null);
-    setModalVisible(false);
-    setAddingExpense(false);
-    setNewExpenseAmount("");
-    setNewExpenseDesc("");
-  };
-
-  const handleAddExpense = () => {
-    if (!selected || selected.kind !== "group") return;
-    const group = selected.payload as Group;
-    const expense: Expense = {
-      id: Math.random().toString(),
-      description: newExpenseDesc,
-      amount: Number(newExpenseAmount),
-    };
-    const updatedGroups = groups.map((g) =>
-      g.id === group.id ? { ...g, expenses: [...g.expenses, expense] } : g
-    );
-    setGroups(updatedGroups);
-    setAddingExpense(false);
-    setNewExpenseAmount("");
-    setNewExpenseDesc("");
-    showToastMessage("Expense added!");
-  };
-
-  const handleCreateGroup = () => {
-    const members = friends.filter((f) => newGroupMembers.has(f.id));
-    const newGroup: Group = {
-      id: Math.random().toString(),
-      name: newGroupName,
-      members,
-      expenses: [],
-    };
-    setGroups([...groups, newGroup]);
-    setNewGroupName("");
-    setNewGroupMembers(new Set());
-    setShowAddGroupModal(false);
-    showToastMessage("Group created!");
-  };
-
-  const handleDeleteGroup = (id: string) => {
-    const confirmed = confirm("Are you sure you want to delete this group?");
-    if (confirmed) {
-      setGroups(groups.filter((g) => g.id !== id));
-      showToastMessage("Group deleted!");
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const [expensesData, groupsData] = await Promise.all([
+        expenseService.getAllUserExpenses(),
+        groupService.getUserGroups(),
+      ]);
+      setExpenses(expensesData);
+      setGroups(groupsData);
+    } catch (error) {
+      console.error('Failed to load expenses:', error);
+      Alert.alert('Error', 'Failed to load expenses');
+    } finally {
+      setLoading(false);
     }
   };
 
+  const handleAddExpense = async () => {
+    if (!selectedGroupId) {
+      Alert.alert('Error', 'Please select a group');
+      return;
+    }
+    if (!description.trim()) {
+      Alert.alert('Error', 'Please enter a description');
+      return;
+    }
+    if (!amount || parseFloat(amount) <= 0) {
+      Alert.alert('Error', 'Please enter a valid amount');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await expenseService.addExpense(
+        selectedGroupId,
+        parseFloat(amount),
+        description.trim()
+      );
+      setModalVisible(false);
+      resetForm();
+      Alert.alert('Success', 'Expense added successfully');
+      loadData();
+    } catch (error: any) {
+      console.error('Failed to add expense:', error);
+      Alert.alert('Error', error.response?.data?.error || 'Failed to add expense');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const resetForm = () => {
+    setSelectedGroupId(null);
+    setDescription('');
+    setAmount('');
+  };
+
+  const handleDeleteExpense = (expenseId: number, desc: string) => {
+    Alert.alert(
+      'Delete Expense',
+      `Are you sure you want to delete "${desc}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await expenseService.deleteExpense(expenseId);
+              Alert.alert('Success', 'Expense deleted successfully');
+              loadData();
+            } catch (error: any) {
+              console.error('Failed to delete expense:', error);
+              Alert.alert('Error', error.response?.data?.error || 'Failed to delete expense');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const renderExpense = ({ item }: { item: Expense }) => (
+    <View style={styles.expenseCard}>
+      <View style={styles.expenseHeader}>
+        <View style={styles.expenseIcon}>
+          <Ionicons name="receipt" size={24} color="#4CAF50" />
+        </View>
+        <View style={styles.expenseInfo}>
+          <Text style={styles.expenseDescription}>{item.description}</Text>
+          <Text style={styles.expenseGroup}>{item.group_name || 'Unknown Group'}</Text>
+          <Text style={styles.expensePayer}>Paid by {item.payer_name || 'Unknown'}</Text>
+          <Text style={styles.expenseDate}>
+            {new Date(item.expense_date || item.created_at || Date.now()).toLocaleDateString()}
+          </Text>
+        </View>
+        <View style={styles.expenseRight}>
+          <Text style={styles.expenseAmount}>₨{item.amount.toFixed(2)}</Text>
+          <TouchableOpacity
+            style={styles.deleteButton}
+            onPress={() => handleDeleteExpense(item.expense_id, item.description)}
+          >
+            <Ionicons name="trash-outline" size={18} color="#f44336" />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </View>
+  );
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Expenses</Text>
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color="#4CAF50" />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.appBar}>
-        <Text style={styles.appBarText}>Expenses</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Expenses</Text>
+        <TouchableOpacity
+          style={styles.addButton}
+          onPress={() => setModalVisible(true)}
+        >
+          <Ionicons name="add" size={24} color="#fff" />
+        </TouchableOpacity>
       </View>
 
-      <View style={styles.content}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={20} color="#444" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search friends or groups"
-            value={searchText}
-            onChangeText={setSearchText}
-          />
-          {searchText.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchText("")}>
-              <Ionicons name="close-circle" size={20} color="#999" />
-            </TouchableOpacity>
-          )}
+      {expenses.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          <Ionicons name="receipt-outline" size={80} color="#ccc" />
+          <Text style={styles.emptyText}>No expenses yet</Text>
+          <Text style={styles.emptySubtext}>Add an expense to start tracking</Text>
         </View>
-
-        <ScrollView contentContainerStyle={{ paddingBottom: 140 }}>
-          {/* Add Group */}
-          <TouchableOpacity style={styles.createGroupButton} onPress={() => setShowAddGroupModal(true)}>
-            <Text style={{ color: "#fff", fontWeight: "700" }}>+ Create Group</Text>
-          </TouchableOpacity>
-
-          {/* Groups */}
-          {filteredGroups.map((g) => (
-            <View key={g.id} style={styles.groupCard}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-                <Text style={styles.groupTitle}>{g.name}</Text>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <TouchableOpacity style={styles.addExpenseButton} onPress={() => openGroupModal(g)}>
-                    <Text style={{ color: "#fff", fontWeight: "700" }}>+ Add Expense</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity onPress={() => handleDeleteGroup(g.id)}>
-                    <Ionicons name="trash-outline" size={24} color="#DA4444" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <Text style={styles.groupMembers}>Members: {g.members.map((f) => f.name).join(", ")}</Text>
-
-              {g.expenses.length > 0 && (
-                <View style={{ marginTop: 10 }}>
-                  {g.expenses.slice(-2).map((e) => (
-                    <Text key={e.id} style={styles.expenseItem}>
-                      {e.description}: ₨ {e.amount}
-                    </Text>
-                  ))}
-                  {g.expenses.length > 2 && (
-                    <Text style={{ color: "#999", fontSize: 12 }}>+ {g.expenses.length - 2} more</Text>
-                  )}
-                </View>
-              )}
-            </View>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* Add Expense Modal */}
-      <Modal visible={modalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>
-              Add Expense to {selected?.payload && (selected.payload as Group).name}
-            </Text>
-
-            {addingExpense ? (
-              <>
-                <TextInput
-                  placeholder="Description"
-                  style={styles.input}
-                  value={newExpenseDesc}
-                  onChangeText={setNewExpenseDesc}
-                />
-                <TextInput
-                  placeholder="Amount"
-                  keyboardType="numeric"
-                  style={styles.input}
-                  value={newExpenseAmount}
-                  onChangeText={setNewExpenseAmount}
-                />
-                <TouchableOpacity style={styles.payButton} onPress={handleAddExpense}>
-                  <Text style={styles.payText}>Add Expense</Text>
-                </TouchableOpacity>
-              </>
-            ) : (
-              <TouchableOpacity style={styles.addExpenseButtonModal} onPress={() => setAddingExpense(true)}>
-                <Text style={{ color: "#fff", fontWeight: "700" }}>+ Add Expense</Text>
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity onPress={closeModal}>
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Create Group Modal */}
-      <Modal visible={showAddGroupModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Create Group</Text>
-            <TextInput
-              placeholder="Group Name"
-              style={styles.input}
-              value={newGroupName}
-              onChangeText={setNewGroupName}
-            />
-            <Text style={{ fontWeight: "700", marginVertical: 10 }}>Select Members</Text>
-            <FlatList
-              data={friends}
-              keyExtractor={(item) => item.id}
-              style={{ maxHeight: 150, width: "100%" }}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    paddingVertical: 8,
-                    paddingHorizontal: 10,
-                    backgroundColor: newGroupMembers.has(item.id) ? "#BAD6D1" : "#EEE",
-                    marginBottom: 4,
-                    borderRadius: 8,
-                  }}
-                  onPress={() => toggleGroupMember(item.id)}
-                >
-                  <Text>{item.name}</Text>
-                  {newGroupMembers.has(item.id) && <Ionicons name="checkmark" size={20} color="#000" />}
-                </TouchableOpacity>
-              )}
-            />
-            <TouchableOpacity style={styles.payButton} onPress={handleCreateGroup}>
-              <Text style={styles.payText}>Create Group</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowAddGroupModal(false)}>
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Toast */}
-      {showToast && (
-        <Animated.View style={[styles.toast, { opacity: toastOpacity }]}>
-          <Text style={styles.toastText}>{toastMessage}</Text>
-        </Animated.View>
+      ) : (
+        <FlatList
+          data={expenses}
+          renderItem={renderExpense}
+          keyExtractor={(item) => String(item.expense_id)}
+          contentContainerStyle={styles.listContainer}
+        />
       )}
+
+      <Modal
+        visible={modalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Add Expense</Text>
+              <TouchableOpacity onPress={() => {
+                setModalVisible(false);
+                resetForm();
+              }}>
+                <Ionicons name="close" size={24} color="#666" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView>
+              <Text style={styles.label}>Group</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.groupSelector}>
+                {groups.map((group) => (
+                  <TouchableOpacity
+                    key={group.group_id}
+                    style={[
+                      styles.groupChip,
+                      selectedGroupId === group.group_id && styles.groupChipSelected,
+                    ]}
+                    onPress={() => setSelectedGroupId(group.group_id)}
+                  >
+                    <Text
+                      style={[
+                        styles.groupChipText,
+                        selectedGroupId === group.group_id && styles.groupChipTextSelected,
+                      ]}
+                    >
+                      {group.group_name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+
+              <Text style={styles.label}>Description</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="What was this for?"
+                value={description}
+                onChangeText={setDescription}
+                maxLength={100}
+              />
+
+              <Text style={styles.label}>Amount (₨)</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="0.00"
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+              />
+
+              <TouchableOpacity
+                style={[styles.createButton, isSubmitting && styles.createButtonDisabled]}
+                onPress={handleAddExpense}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.createButtonText}>Add Expense</Text>
+                )}
+              </TouchableOpacity>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F7F9FA" },
-  appBar: { width: "100%", padding: 20, backgroundColor: "#BAD6D1", justifyContent: "center", alignItems: "center" },
-  appBarText: { color: "#060606", fontSize: 20, fontWeight: "700" },
-  content: { flex: 1, padding: 20, gap: 20 },
-  searchBar: {
-    width: "100%",
-    height: 48,
-    backgroundColor: "#FFF",
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    gap: 10,
-    marginBottom: 12,
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
   },
-  searchInput: { flex: 1, fontSize: 16, color: "#222" },
-  groupCard: { backgroundColor: "#FFF", padding: 15, borderRadius: 14, marginBottom: 12, gap: 6 },
-  groupTitle: { fontSize: 18, fontWeight: "700", color: "#222" },
-  groupMembers: { fontSize: 14, color: "#666", marginTop: 4 },
-  expenseItem: { fontSize: 14, color: "#333", marginTop: 2 },
-  addExpenseButton: { backgroundColor: "#DAA38F", padding: 8, borderRadius: 10, justifyContent: "center", alignItems: "center" },
-  addExpenseButtonModal: { width: "100%", backgroundColor: "#DAA38F", padding: 12, borderRadius: 10, alignItems: "center", marginBottom: 10 },
-  createGroupButton: { backgroundColor: "#BAD6D1", padding: 12, borderRadius: 12, alignItems: "center", marginBottom: 15 },
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "center", alignItems: "center" },
-  modalBox: { width: "80%", backgroundColor: "#FFF", padding: 20, borderRadius: 14, alignItems: "center", gap: 15 },
-  modalTitle: { fontSize: 16, fontWeight: "700", color: "#222", textAlign: "center" },
-  input: { width: "100%", padding: 10, borderWidth: 1, borderColor: "#CCC", borderRadius: 10, fontSize: 16 },
-  payButton: { width: "100%", backgroundColor: "#DAA38F", padding: 12, borderRadius: 10, alignItems: "center" },
-  payText: { color: "#000", fontSize: 16, fontWeight: "700" },
-  cancelText: { marginTop: 10, color: "#666" },
-  toast: { position: "absolute", bottom: 30, left: 20, right: 20, padding: 12, backgroundColor: "#333", borderRadius: 10 },
-  toastText: { color: "#fff", textAlign: "center" },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  addButton: {
+    backgroundColor: '#4CAF50',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  listContainer: {
+    padding: 16,
+  },
+  expenseCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  expenseHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  expenseIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#E8F5E9',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  expenseInfo: {
+    flex: 1,
+  },
+  expenseDescription: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+    marginBottom: 4,
+  },
+  expenseGroup: {
+    fontSize: 14,
+    color: '#4CAF50',
+    marginBottom: 2,
+  },
+  expensePayer: {
+    fontSize: 13,
+    color: '#666',
+    marginBottom: 2,
+  },
+  expenseDate: {
+    fontSize: 12,
+    color: '#999',
+  },
+  expenseRight: {
+    alignItems: 'flex-end',
+  },
+  expenseAmount: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#4CAF50',
+    marginBottom: 8,
+  },
+  deleteButton: {
+    padding: 4,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  emptyText: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#666',
+    marginTop: 16,
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 24,
+    maxHeight: '80%',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+    marginBottom: 8,
+    marginTop: 12,
+  },
+  groupSelector: {
+    marginBottom: 8,
+  },
+  groupChip: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  groupChipSelected: {
+    backgroundColor: '#4CAF50',
+    borderColor: '#4CAF50',
+  },
+  groupChipText: {
+    fontSize: 14,
+    color: '#666',
+  },
+  groupChipTextSelected: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  input: {
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    borderWidth: 1,
+    borderColor: '#e0e0e0',
+  },
+  createButton: {
+    backgroundColor: '#4CAF50',
+    borderRadius: 8,
+    padding: 16,
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  createButtonDisabled: {
+    backgroundColor: '#A5D6A7',
+  },
+  createButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
 });

@@ -9,15 +9,18 @@ import {
   Animated,
   ScrollView,
   Keyboard,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import userService from "@/services/userService";
 
 interface Friend {
-  id: string;
-  name: string;
+  friend_id: number;
+  friend_name: string;
+  friend_email: string;
   amountOwed?: number;
-  status?: "approved" | "pending";
 }
 
 type SelectedEntity = { kind: "friend"; payload: Friend } | null;
@@ -30,18 +33,29 @@ export default function HomeScreen(): JSX.Element {
   const [searchText, setSearchText] = useState<string>("");
   const [showAddFriendModal, setShowAddFriendModal] = useState<boolean>(false);
   const [friendSearch, setFriendSearch] = useState<string>("");
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isAdding, setIsAdding] = useState<boolean>(false);
 
   const [friends, setFriends] = useState<Friend[]>([]);
 
   const toastOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    setFriends([
-      { id: "1", name: "Aabeerah", amountOwed: 250 },
-      { id: "2", name: "Mahnoor", amountOwed: 450 },
-      { id: "3", name: "Saad", amountOwed: 0 },
-    ]);
+    loadFriends();
   }, []);
+
+  const loadFriends = async () => {
+    setIsLoading(true);
+    try {
+      const fetchedFriends = await userService.getFriends();
+      setFriends(fetchedFriends);
+    } catch (error: any) {
+      Alert.alert('Error', 'Failed to load friends');
+      console.error('Load friends error:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const showReminderToast = () => {
     setShowToast(true);
@@ -73,10 +87,30 @@ export default function HomeScreen(): JSX.Element {
     closeSettleModal();
   };
 
+  const handleAddFriend = async () => {
+    if (!friendSearch.trim()) {
+      Alert.alert('Error', 'Please enter a friend email');
+      return;
+    }
+
+    setIsAdding(true);
+    try {
+      await userService.addFriend(friendSearch.trim());
+      Alert.alert('Success', 'Friend added successfully');
+      setFriendSearch('');
+      setShowAddFriendModal(false);
+      loadFriends(); // Reload friends list
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.error || 'Failed to add friend');
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
   const normalizedSearch = searchText.trim().toLowerCase();
   const filteredFriends = useMemo(() => {
     if (!normalizedSearch) return friends;
-    return friends.filter((f) => f.name.toLowerCase().includes(normalizedSearch));
+    return friends.filter((f) => f.friend_name.toLowerCase().includes(normalizedSearch));
   }, [friends, normalizedSearch]);
 
   return (
@@ -115,34 +149,42 @@ export default function HomeScreen(): JSX.Element {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.listCard}>
-            {filteredFriends.length === 0 ? (
-              <Text style={styles.emptyText}>No friends found</Text>
-            ) : (
-              filteredFriends.map((f) => (
-                <View key={f.id} style={styles.friendRow}>
-                  <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
-                    <Ionicons name="person-circle-outline" size={28} color="#555" />
-                    <View style={{ marginLeft: 10 }}>
-                      <Text style={styles.listText}>{f.name}</Text>
-                      <Text style={styles.smallText}>
-                        You owe: ₨ {Number(f.amountOwed ?? 0).toFixed(2)}
-                      </Text>
-                      {f.status === "pending" && <Text style={{ color: "#DAA38F" }}>Pending approval</Text>}
+          {isLoading ? (
+            <View style={{ padding: 40, alignItems: 'center' }}>
+              <ActivityIndicator size="large" color="#2196F3" />
+            </View>
+          ) : (
+            <View style={styles.listCard}>
+              {filteredFriends.length === 0 ? (
+                <Text style={styles.emptyText}>
+                  {searchText ? 'No friends found' : 'No friends yet. Add some friends to get started!'}
+                </Text>
+              ) : (
+                filteredFriends.map((f) => (
+                  <View key={String(f.friend_id)} style={styles.friendRow}>
+                    <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+                      <Ionicons name="person-circle-outline" size={28} color="#555" />
+                      <View style={{ marginLeft: 10 }}>
+                        <Text style={styles.listText}>{f.friend_name}</Text>
+                        <Text style={styles.smallText}>{f.friend_email}</Text>
+                        <Text style={styles.smallText}>
+                          You owe: ₨ {Number(f.amountOwed ?? 0).toFixed(2)}
+                        </Text>
+                      </View>
+                    </View>
+                    <View style={styles.actionsRow}>
+                      <TouchableOpacity style={styles.remindButton} onPress={() => sendReminder(f)}>
+                        <Text style={styles.actionText}>Remind</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.settleButton} onPress={() => openSettleModal(f)}>
+                        <Text style={styles.actionText}>Settle</Text>
+                      </TouchableOpacity>
                     </View>
                   </View>
-                  <View style={styles.actionsRow}>
-                    <TouchableOpacity style={styles.remindButton} onPress={() => sendReminder(f)}>
-                      <Text style={styles.actionText}>Remind</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity style={styles.settleButton} onPress={() => openSettleModal(f)}>
-                      <Text style={styles.actionText}>Settle</Text>
-                    </TouchableOpacity>
-                  </View>
-                </View>
-              ))
-            )}
-          </View>
+                ))
+              )}
+            </View>
+          )}
         </ScrollView>
       </View>
 
@@ -157,7 +199,7 @@ export default function HomeScreen(): JSX.Element {
         <View style={styles.modalOverlay}>
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>
-              {selected ? `You owe ${selected.payload.name}: ₨ ${Number(selected.payload.amountOwed ?? 0).toFixed(2)}` : "Settle"}
+              {selected ? `You owe ${selected.payload.friend_name}: ₨ ${Number(selected.payload.amountOwed ?? 0).toFixed(2)}` : "Settle"}
             </Text>
             <TextInput
               placeholder="Enter amount"
@@ -182,22 +224,26 @@ export default function HomeScreen(): JSX.Element {
           <View style={styles.modalBox}>
             <Text style={styles.modalTitle}>Add Friend</Text>
             <TextInput
-              placeholder="Search by username"
+              placeholder="Enter friend's email"
               value={friendSearch}
               onChangeText={setFriendSearch}
               style={styles.input}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              editable={!isAdding}
             />
-            {friendSearch.length > 0 && (
-              <View style={{ marginTop: 10, width: "100%", backgroundColor: "#EEE", padding: 10, borderRadius: 10 }}>
-                <Text>{friendSearch} (Pending approval)</Text>
-                <TouchableOpacity
-                  style={{ marginTop: 6, backgroundColor: "#BAD6D1", padding: 8, borderRadius: 8, alignItems: "center" }}
-                >
-                  <Text>Send Request</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-            <TouchableOpacity onPress={() => setShowAddFriendModal(false)}>
+            <TouchableOpacity
+              style={[styles.payButton, isAdding && { backgroundColor: '#ccc' }]}
+              onPress={handleAddFriend}
+              disabled={isAdding}
+            >
+              {isAdding ? (
+                <ActivityIndicator color="#000" />
+              ) : (
+                <Text style={styles.payText}>Add Friend</Text>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowAddFriendModal(false)} disabled={isAdding}>
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -236,7 +282,7 @@ const styles = StyleSheet.create({
 
   friendRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 },
 
-  listText: { fontSize: 16, color: "#222", marginLeft: 12 },
+  listText: { fontSize: 16, color: "#222", fontWeight: "600" },
   smallText: { fontSize: 12, color: "#666" },
 
   actionsRow: { flexDirection: "row", gap: 10 },

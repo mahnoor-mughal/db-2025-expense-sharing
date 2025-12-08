@@ -1,5 +1,29 @@
 const pool = require('../config/database');
 
+// Get all user's expenses across all groups
+exports.getAllUserExpenses = async (req, res) => {
+  const userId = req.user.userId;
+
+  try {
+    const result = await pool.query(
+      `SELECT e.expense_id, e.group_id, g.group_name, e.description, e.amount, 
+              e.paid_by, u.username as payer_name, e.expense_date
+       FROM expenses e
+       JOIN groups g ON e.group_id = g.group_id
+       JOIN users u ON e.paid_by = u.user_id
+       JOIN members m ON e.group_id = m.group_id
+       WHERE m.user_id = $1 AND e.deleted_at IS NULL AND g.deleted_at IS NULL AND m.deleted_at IS NULL
+       ORDER BY e.expense_date DESC`,
+      [userId]
+    );
+
+    res.json({ success: true, expenses: result.rows });
+  } catch (error) {
+    console.error('Error fetching all user expenses:', error);
+    res.status(500).json({ error: 'Failed to fetch expenses' });
+  }
+};
+
 // Add expense
 exports.addExpense = async (req, res) => {
   const userId = req.user.userId;
