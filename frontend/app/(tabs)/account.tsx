@@ -7,10 +7,21 @@ import {
   Alert,
   Modal,
   TextInput,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
+
+// Dummy transaction data
+const dummyTransactions = [
+  { id: 1, description: 'Dinner at Pizza Hut', amount: 2500, date: '2024-01-15', type: 'expense' },
+  { id: 2, description: 'Movie tickets', amount: 1200, date: '2024-01-14', type: 'expense' },
+  { id: 3, description: 'Received from Ali', amount: 3000, date: '2024-01-10', type: 'income' },
+  { id: 4, description: 'Grocery shopping', amount: 4500, date: '2024-01-08', type: 'expense' },
+  { id: 5, description: 'Fuel', amount: 3500, date: '2023-12-20', type: 'expense' },
+  { id: 6, description: 'Coffee', amount: 500, date: '2023-11-15', type: 'expense' },
+];
 
 export default function AccountScreen() {
   const { user, logout } = useAuth();
@@ -20,6 +31,9 @@ export default function AccountScreen() {
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
+  
+  const [transactions] = useState(dummyTransactions);
+  const [filterPeriod, setFilterPeriod] = useState('all'); // 'all', 'day', 'month', 'year'
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
@@ -43,67 +57,176 @@ export default function AccountScreen() {
     setCvv('');
   };
 
+  const filterTransactions = () => {
+    const now = new Date();
+    
+    if (filterPeriod === 'all') return transactions;
+    
+    return transactions.filter(transaction => {
+      const txDate = new Date(transaction.date);
+      
+      if (filterPeriod === 'day') {
+        return txDate.toDateString() === now.toDateString();
+      } else if (filterPeriod === 'month') {
+        return txDate.getMonth() === now.getMonth() && 
+               txDate.getFullYear() === now.getFullYear();
+      } else if (filterPeriod === 'year') {
+        return txDate.getFullYear() === now.getFullYear();
+      }
+      
+      return true;
+    });
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric' 
+    });
+  };
+
+  const filteredTransactions = filterTransactions();
+
   return (
     <SafeAreaView style={styles.container}>
+      <ScrollView>
+        {/* CUSTOM APP BAR */}
+        <View style={styles.appBar}>
+          <Text style={styles.appBarText}>Account</Text>
+        </View>
 
-      {/* CUSTOM APP BAR */}
-      <View style={styles.appBar}>
-        <Text style={styles.appBarText}>Account</Text>
-      </View>
-
-      <View style={styles.content}>
-        {/* PROFILE SECTION */}
-        <View style={styles.profileSection}>
-          <View style={styles.avatar}>
-            <Ionicons name="person" size={60} color="#676f77ff" />
+        <View style={styles.content}>
+          {/* PROFILE SECTION */}
+          <View style={styles.profileSection}>
+            <View style={styles.avatar}>
+              <Ionicons name="person" size={60} color="#676f77ff" />
+            </View>
+            <Text style={styles.username}>{user?.username}</Text>
+            <Text style={styles.email}>{user?.email}</Text>
           </View>
-          <Text style={styles.username}>{user?.username}</Text>
-          <Text style={styles.email}>{user?.email}</Text>
-        </View>
 
-        {/* PAYMENT */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Payment Methods</Text>
+          {/* PAYMENT */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Payment Methods</Text>
 
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => setCardModalVisible(true)}
-          >
-            <Ionicons name="card-outline" size={24} color="#598fb6ff" />
-            <Text style={styles.menuText}>Add Card Details</Text>
-            <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() => setCardModalVisible(true)}
+            >
+              <Ionicons name="card-outline" size={24} color="#598fb6ff" />
+              <Text style={styles.menuText}>Add Card Details</Text>
+              <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
+            </TouchableOpacity>
+          </View>
+
+          {/* TRANSACTION LOG SECTION */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Transaction Log</Text>
+            
+            {/* Filter Buttons */}
+            <View style={styles.filterContainer}>
+              <TouchableOpacity 
+                style={[styles.filterButton, filterPeriod === 'all' && styles.filterButtonActive]}
+                onPress={() => setFilterPeriod('all')}
+              >
+                <Text style={[styles.filterText, filterPeriod === 'all' && styles.filterTextActive]}>
+                  All
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.filterButton, filterPeriod === 'day' && styles.filterButtonActive]}
+                onPress={() => setFilterPeriod('day')}
+              >
+                <Text style={[styles.filterText, filterPeriod === 'day' && styles.filterTextActive]}>
+                  Day
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.filterButton, filterPeriod === 'month' && styles.filterButtonActive]}
+                onPress={() => setFilterPeriod('month')}
+              >
+                <Text style={[styles.filterText, filterPeriod === 'month' && styles.filterTextActive]}>
+                  Month
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity 
+                style={[styles.filterButton, filterPeriod === 'year' && styles.filterButtonActive]}
+                onPress={() => setFilterPeriod('year')}
+              >
+                <Text style={[styles.filterText, filterPeriod === 'year' && styles.filterTextActive]}>
+                  Year
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Transaction List */}
+            <View style={styles.transactionList}>
+              {filteredTransactions.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Ionicons name="receipt-outline" size={48} color="#ccc" />
+                  <Text style={styles.emptyText}>No transactions found</Text>
+                </View>
+              ) : (
+                filteredTransactions.map((transaction) => (
+                  <View key={transaction.id} style={styles.transactionItem}>
+                    <View style={styles.transactionIcon}>
+                      <Ionicons 
+                        name={transaction.type === 'expense' ? 'arrow-up-outline' : 'arrow-down-outline'} 
+                        size={20} 
+                        color={transaction.type === 'expense' ? '#E53935' : '#4CAF50'} 
+                      />
+                    </View>
+                    <View style={styles.transactionDetails}>
+                      <Text style={styles.transactionDescription}>{transaction.description}</Text>
+                      <Text style={styles.transactionDate}>{formatDate(transaction.date)}</Text>
+                    </View>
+                    <Text style={[
+                      styles.transactionAmount,
+                      transaction.type === 'expense' ? styles.expenseAmount : styles.incomeAmount
+                    ]}>
+                      {transaction.type === 'expense' ? '-' : '+'}₨{transaction.amount}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
+          </View>
+
+          {/* SETTINGS */}
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Settings</Text>
+
+            <TouchableOpacity style={styles.menuItem}>
+              <Ionicons name="notifications-outline" size={24} color="#598fb6ff" />
+              <Text style={styles.menuText}>Notifications</Text>
+              <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.menuItem}>
+              <Ionicons name="lock-closed-outline" size={24} color="#598fb6ff" />
+              <Text style={styles.menuText}>Privacy</Text>
+              <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.menuItem}>
+              <Ionicons name="help-circle-outline" size={24} color="#598fb6ff" />
+              <Text style={styles.menuText}>Help & Support</Text>
+              <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
+            </TouchableOpacity>
+          </View>
+
+          {/* LOGOUT */}
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <Ionicons name="log-out-outline" size={24} color="#E53935" />
+            <Text style={styles.logoutText}>Logout</Text>
           </TouchableOpacity>
         </View>
-
-        {/* SETTINGS */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Settings</Text>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="notifications-outline" size={24} color="#598fb6ff" />
-            <Text style={styles.menuText}>Notifications</Text>
-            <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="lock-closed-outline" size={24} color="#598fb6ff" />
-            <Text style={styles.menuText}>Privacy</Text>
-            <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.menuItem}>
-            <Ionicons name="help-circle-outline" size={24} color="#598fb6ff" />
-            <Text style={styles.menuText}>Help & Support</Text>
-            <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
-          </TouchableOpacity>
-        </View>
-
-        {/* LOGOUT */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Ionicons name="log-out-outline" size={24} color="#E53935" />
-          <Text style={styles.logoutText}>Logout</Text>
-        </TouchableOpacity>
-      </View>
+      </ScrollView>
 
       {/* CARD MODAL */}
       <Modal
@@ -193,7 +316,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
 
     // SHADOW
-    elevation: 6, // Android
+    elevation: 6,
     shadowColor: "#000",
     shadowOpacity: 0.15,
     shadowRadius: 8,
@@ -209,7 +332,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
 
-    // slight shadow
     elevation: 3,
     shadowColor: "#000",
     shadowOpacity: 0.12,
@@ -227,7 +349,6 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
 
-    // SHADOW
     elevation: 5,
     shadowColor: "#000",
     shadowOpacity: 0.1,
@@ -251,6 +372,83 @@ const styles = StyleSheet.create({
   },
   menuText: { flex: 1, fontSize: 16, marginLeft: 12, color: "#000" },
 
+  /* TRANSACTION LOG */
+  filterContainer: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    backgroundColor: '#F5F5F5',
+    alignItems: 'center',
+  },
+  filterButtonActive: {
+    backgroundColor: '#598fb6ff',
+  },
+  filterText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#666',
+  },
+  filterTextActive: {
+    color: '#fff',
+  },
+  transactionList: {
+    gap: 12,
+  },
+  transactionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  transactionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F5F5F5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  transactionDetails: {
+    flex: 1,
+  },
+  transactionDescription: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: '#000',
+    marginBottom: 2,
+  },
+  transactionDate: {
+    fontSize: 13,
+    color: '#666',
+  },
+  transactionAmount: {
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  expenseAmount: {
+    color: '#E53935',
+  },
+  incomeAmount: {
+    color: '#4CAF50',
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: 40,
+  },
+  emptyText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: '#999',
+  },
+
   /* LOGOUT BUTTON */
   logoutButton: {
     flexDirection: "row",
@@ -262,7 +460,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#E53935",
 
-    // SHADOW
     elevation: 4,
     shadowColor: "#E53935",
     shadowOpacity: 0.2,
@@ -288,7 +485,6 @@ const styles = StyleSheet.create({
     padding: 20,
     borderRadius: 16,
 
-    // SHADOW
     elevation: 10,
     shadowColor: "#000",
     shadowOpacity: 0.25,
