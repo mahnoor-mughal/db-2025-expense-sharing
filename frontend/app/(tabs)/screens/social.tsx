@@ -256,8 +256,8 @@ export default function HomeScreen(): JSX.Element {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F7F9FA" },
 
-  appBar: { width: "100%", padding: 20, backgroundColor: "#BAD6D1", justifyContent: "center", alignItems: "center" },
-  appBarText: { color: "#060606", fontSize: 20, fontWeight: "700" },
+  appBar: { width: "100%", paddingVertical: 22, backgroundColor: "#DACBDB", justifyContent: "center", alignItems: "center" },
+  appBarText: { color: "#060606", fontSize: 22, fontWeight: "bold" },
 
   content: { flex: 1, padding: 20, gap: 20 },
 

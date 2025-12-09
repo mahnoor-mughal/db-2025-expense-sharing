@@ -3,16 +3,25 @@ import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
 
 import { HapticTab } from '@/components/haptic-tab';
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: '#9B7FA4', // Pastel purple
+        tabBarInactiveTintColor: '#C5B5C9', // Lighter purple
+        tabBarStyle: {
+          backgroundColor: '#FFF9FB', // Light cream background
+          borderTopColor: '#E8D5E8', // Pastel purple border
+          borderTopWidth: 1,
+          height: 60,
+          paddingBottom: 8,
+          paddingTop: 8,
+        },
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '600',
+        },
         headerShown: false,
         tabBarButton: HapticTab,
       }}
@@ -21,8 +30,12 @@ export default function TabLayout() {
         name="home"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="home" size={28} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "home" : "home-outline"} 
+              size={24} 
+              color={color} 
+            />
           ),
         }}
       />
@@ -30,17 +43,12 @@ export default function TabLayout() {
         name="social"
         options={{
           title: 'Social',
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="people" size={28} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="groups"
-        options={{
-          title: 'Groups',
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="people-circle" size={28} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "people" : "people-outline"} 
+              size={24} 
+              color={color} 
+            />
           ),
         }}
       />
@@ -48,8 +56,12 @@ export default function TabLayout() {
         name="expenses"
         options={{
           title: 'Expenses',
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="card" size={28} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "wallet" : "wallet-outline"} 
+              size={24} 
+              color={color} 
+            />
           ),
         }}
       />
@@ -57,15 +69,21 @@ export default function TabLayout() {
         name="account"
         options={{
           title: 'Account',
-          tabBarIcon: ({ color }) => (
-            <Ionicons name="person-circle" size={28} color={color} />
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons 
+              name={focused ? "person-circle" : "person-circle-outline"} 
+              size={24} 
+              color={color} 
+            />
           ),
         }}
       />
+      
+      {/* Hide groups from tab bar if it exists as a route file */}
       <Tabs.Screen
-        name="screens"
+        name="groups"
         options={{
-          href: null, // Hide this route from tabs
+          href: null,
         }}
       />
     </Tabs>

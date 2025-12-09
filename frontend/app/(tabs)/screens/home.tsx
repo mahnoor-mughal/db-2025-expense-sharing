@@ -80,14 +80,14 @@ const styles = StyleSheet.create({
   appBar: {
     width: "100%",
     paddingVertical: 22,
-    backgroundColor: "#BAD6D1",
+    backgroundColor: "#DACBDB",
     justifyContent: "center",
     alignItems: "center",
     elevation: 0,
   },
   appBarText: {
     fontSize: 22,
-    fontWeight: "800",
+    fontWeight: "bold",
     color: "#060606",
     letterSpacing: 0.5,
   },
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
   },
   balanceBox: {
     width: "100%",
-    backgroundColor: "#DACBDB",
+    backgroundColor: "#BAD6D1",
     borderRadius: 20,
     paddingVertical: 45,
     alignItems: "center",
