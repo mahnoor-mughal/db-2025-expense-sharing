@@ -18,8 +18,12 @@ api.interceptors.request.use(
   async (config) => {
     try {
       const token = await AsyncStorage.getItem('authToken');
+      console.log('🔑 Token from storage:', token ? 'Token exists' : 'No token found');
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
+        console.log('✅ Added Authorization header to request:', config.url);
+      } else {
+        console.log('⚠️ No token available for request:', config.url);
       }
     } catch (error) {
       console.error('Error getting auth token:', error);

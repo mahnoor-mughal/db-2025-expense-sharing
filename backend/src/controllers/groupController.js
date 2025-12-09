@@ -6,14 +6,34 @@ exports.createGroup = async (req, res) => {
   const { groupName, description } = req.body;
 
   try {
-    await pool.query(
-      'CALL create_group($1, $2, $3)',
+    console.log('Creating group:', { groupName, userId, description });
+    
+    // Use direct INSERT instead of stored procedure to avoid trigger issues
+    console.log('Step 1: Inserting into groups table...');
+    const groupResult = await pool.query(
+      `INSERT INTO groups(group_name, created_by, description)
+       VALUES($1, $2, $3)
+       RETURNING group_id`,
       [groupName, userId, description || null]
     );
+    
+    const groupId = groupResult.rows[0].group_id;
+    console.log('Step 1 SUCCESS: Group created with ID:', groupId);
+    
+    // Add creator as member
+    console.log('Step 2: Adding creator as member...');
+    await pool.query(
+      `INSERT INTO members(group_id, user_id)
+       VALUES($1, $2)`,
+      [groupId, userId]
+    );
+    console.log('Step 2 SUCCESS: Member added');
 
     res.status(201).json({ success: true, message: 'Group created successfully' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to create group' });
+    console.error('❌ Error creating group:', error.message);
+    console.error('Stack:', error.stack);
+    res.status(500).json({ error: 'Failed to create group', details: error.message });
   }
 };
 
