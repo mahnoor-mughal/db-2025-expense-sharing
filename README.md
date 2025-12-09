@@ -2,13 +2,13 @@
 
 DB Fall 2025 project
 
-## 📱 Tech Stack
+## Tech Stack
 
 - **Frontend**: React Native + Expo
 - **Backend**: Node.js + Express
 - **Database**: PostgreSQL
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Node.js v16+
@@ -51,7 +51,7 @@ See individual README files for detailed instructions:
 - [Backend README](./backend/README.md)
 - [Frontend README](./frontend/README.md)
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 db-2025-expense-sharing/
@@ -62,7 +62,7 @@ db-2025-expense-sharing/
 └── README.md
 ```
 
-## 🎯 Features
+## Features
 
 - User authentication & management
 - Friend connections
@@ -71,7 +71,7 @@ db-2025-expense-sharing/
 - Automatic balance calculation
 - Payment settlement
 
-## 📚 Database
+## Database
 
 The application uses PostgreSQL with:
 - 8 tables (users, groups, expenses, etc.)
@@ -81,15 +81,15 @@ The application uses PostgreSQL with:
 
 See `proj1.sql` for complete schema.
 
-## 🔧 Development
+## Development
 
 **Backend**: `http://localhost:3000`
 **Frontend**: Expo Dev Server (scan QR code)
 
-## 👥 Team
+## Team
 
 IBA Database Systems Fall 2025 Project
 
-## 📄 License
+## License
 
 ISC
