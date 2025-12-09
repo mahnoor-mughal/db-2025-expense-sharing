@@ -22,6 +22,7 @@ const dummyGroups = [
 export default function ExpensesScreen() {
   const [groups, setGroups] = useState(dummyGroups);
   const [groupModalVisible, setGroupModalVisible] = useState(false);
+  const [editModalVisible, setEditModalVisible] = useState(false);
   const [expenseModalVisible, setExpenseModalVisible] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<any>(null);
 
@@ -44,6 +45,31 @@ export default function ExpensesScreen() {
     setGroupName('');
     setGroupDesc('');
     setMembers(['']);
+  };
+
+  const openEditGroup = (group: any) => {
+    setSelectedGroup(group);
+    setGroupName(group.group_name);
+    setGroupDesc(group.description || '');
+    setMembers(group.members);
+    setEditModalVisible(true);
+  };
+
+  const updateGroup = () => {
+    if (!groupName.trim()) return Alert.alert('Enter group name');
+    const filteredMembers = members.filter(m => m.trim() !== '');
+    if (filteredMembers.length === 0) return Alert.alert('Add at least one member');
+    
+    setGroups(prev => prev.map(g => 
+      g.group_id === selectedGroup.group_id 
+        ? { ...g, group_name: groupName, description: groupDesc, members: filteredMembers }
+        : g
+    ));
+    setEditModalVisible(false);
+    setGroupName('');
+    setGroupDesc('');
+    setMembers(['']);
+    setSelectedGroup(null);
   };
 
   const deleteGroup = (groupId: number) => {
@@ -109,6 +135,9 @@ export default function ExpensesScreen() {
           <Text style={styles.groupName}>{item.group_name}</Text>
           {item.description ? <Text style={styles.groupDesc}>{item.description}</Text> : null}
         </View>
+        <TouchableOpacity style={styles.editButton} onPress={() => openEditGroup(item)}>
+          <Ionicons name="pencil-outline" size={18} color="#598fb6ff" />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.addExpenseButton} onPress={() => openAddExpense(item)}>
           <Text style={styles.addExpenseButtonText}>Add Expense</Text>
         </TouchableOpacity>
@@ -151,7 +180,12 @@ export default function ExpensesScreen() {
       <Modal visible={groupModalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Create Group</Text>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Create Group</Text>
+              <TouchableOpacity onPress={() => setGroupModalVisible(false)}>
+                <Ionicons name="close" size={28} color="#333" />
+              </TouchableOpacity>
+            </View>
             <TextInput
               style={styles.input}
               placeholder="Group Name"
@@ -205,11 +239,79 @@ export default function ExpensesScreen() {
         </View>
       </Modal>
 
+      {/* Edit Group Modal */}
+      <Modal visible={editModalVisible} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Edit Group</Text>
+              <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+                <Ionicons name="close" size={28} color="#333" />
+              </TouchableOpacity>
+            </View>
+            <TextInput
+              style={styles.input}
+              placeholder="Group Name"
+              value={groupName}
+              onChangeText={setGroupName}
+            />
+            <TextInput
+              style={[styles.input, { height: 80 }]}
+              placeholder="Description"
+              value={groupDesc}
+              onChangeText={setGroupDesc}
+              multiline
+            />
+            
+            {/* Members Section */}
+            <View style={styles.membersSection}>
+              <View style={styles.membersSectionHeader}>
+                <Text style={styles.membersSectionTitle}>Members</Text>
+                <TouchableOpacity onPress={addMemberField} style={styles.addMemberButton}>
+                  <Ionicons name="person-add-outline" size={18} color="#598fb6ff" />
+                  <Text style={styles.addMemberText}>Add Member</Text>
+                </TouchableOpacity>
+              </View>
+              
+              <ScrollView style={{ maxHeight: 200 }}>
+                {members.map((member, index) => (
+                  <View key={index} style={styles.memberInputRow}>
+                    <TextInput
+                      style={styles.memberInput}
+                      placeholder={`Member ${index + 1} name`}
+                      value={member}
+                      onChangeText={(value) => updateMember(index, value)}
+                    />
+                    {members.length > 1 && (
+                      <TouchableOpacity 
+                        style={styles.removeMemberButton} 
+                        onPress={() => removeMemberField(index)}
+                      >
+                        <Ionicons name="close" size={20} color="#fff" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+
+            <TouchableOpacity style={styles.createButton} onPress={updateGroup}>
+              <Text style={styles.createButtonText}>Update Group</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Add Expense Modal */}
       <Modal visible={expenseModalVisible} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Add Expense - {selectedGroup?.group_name}</Text>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Add Expense - {selectedGroup?.group_name}</Text>
+              <TouchableOpacity onPress={() => setExpenseModalVisible(false)}>
+                <Ionicons name="close" size={28} color="#333" />
+              </TouchableOpacity>
+            </View>
             <View style={styles.curvedTop}>
               <Text style={{ fontSize: 18, color: '#fff', fontWeight: '600', marginBottom: 8 }}>Total Amount</Text>
               <Text style={{ fontSize: 32, color: '#fff', fontWeight: 'bold' }}>₨{expenseAmount || '0.00'}</Text>
@@ -312,8 +414,17 @@ const styles = StyleSheet.create({
     fontSize: 14, 
     color: '#666' 
   },
+  editButton: {
+    backgroundColor: '#E3F2FD',
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8
+  },
   addExpenseButton: {
-    backgroundColor: '#dacbdb88',  //BAD6D1
+    backgroundColor: '#dacbdb88',
     paddingHorizontal: 16,
     paddingVertical: 10,
     borderRadius: 8,
@@ -344,10 +455,15 @@ const styles = StyleSheet.create({
     padding: 24, 
     maxHeight: '80%' 
   },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12
+  },
   modalTitle: { 
     fontSize: 20, 
-    fontWeight: 'bold', 
-    marginBottom: 12 
+    fontWeight: 'bold'
   },
   input: { 
     backgroundColor: '#f5f5f5', 
