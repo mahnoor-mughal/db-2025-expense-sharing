@@ -10,17 +10,17 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
   max: 20, // Maximum number of clients in the pool
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionTimeoutMillis: 10000, // Increased timeout for Supabase
+  ssl: process.env.DB_HOST?.includes('supabase') ? { rejectUnauthorized: false } : false,
 });
 
 // Test connection
 pool.on('connect', () => {
-  console.log('✓ Connected to PostgreSQL database');
+  console.log('✓ Database client connected');
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle client', err);
-  process.exit(-1);
+  console.error('❌ Unexpected error on idle database client:', err.message);
 });
 
 module.exports = pool;

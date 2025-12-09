@@ -78,14 +78,40 @@ app.use((err, req, res, next) => {
   });
 });
 
+// Test database connection on startup
+async function testDatabaseConnection() {
+  try {
+    const result = await pool.query('SELECT NOW()');
+    console.log('✅ Database connected successfully');
+    console.log('📅 Database time:', result.rows[0].now);
+    return true;
+  } catch (error) {
+    console.error('❌ Database connection failed:');
+    console.error('Error:', error.message);
+    console.error('\nPlease check:');
+    console.error('1. Database credentials in .env file');
+    console.error('2. Database server is running');
+    console.error('3. Network connectivity to database');
+    console.error('\nCurrent config:');
+    console.error('  Host:', process.env.DB_HOST);
+    console.error('  Port:', process.env.DB_PORT);
+    console.error('  Database:', process.env.DB_NAME);
+    console.error('  User:', process.env.DB_USER);
+    return false;
+  }
+}
+
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
   console.log(`
 ╔═══════════════════════════════════════╗
 ║   WePay API Server                    ║
 ║   Running on http://localhost:${PORT}     ║
 ╚═══════════════════════════════════════╝
   `);
+  
+  // Test database connection
+  await testDatabaseConnection();
 });
 
 // Graceful shutdown
