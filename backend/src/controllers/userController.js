@@ -49,3 +49,32 @@ exports.removeFriend = async (req, res) => {
     res.status(500).json({ error: error.message || 'Failed to remove friend' });
   }
 };
+
+// Check if users exist by emails
+exports.checkUsersExist = async (req, res) => {
+  const { emails } = req.body;
+
+  if (!emails || !Array.isArray(emails)) {
+    return res.status(400).json({ error: 'Emails array is required' });
+  }
+
+  try {
+    const results = await Promise.all(
+      emails.map(async (email) => {
+        const result = await pool.query(
+          'SELECT * FROM get_user_by_email($1)',
+          [email]
+        );
+        return {
+          email,
+          exists: result.rows.length > 0,
+          userId: result.rows[0]?.user_id
+        };
+      })
+    );
+
+    res.json({ success: true, results });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to check users' });
+  }
+};

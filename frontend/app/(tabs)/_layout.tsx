@@ -14,13 +14,15 @@ export default function TabLayout() {
           backgroundColor: '#FFF9FB', // Light cream background
           borderTopColor: '#E8D5E8', // Pastel purple border
           borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          height: 70,
+          paddingBottom: 12,
           paddingTop: 8,
+          paddingHorizontal: 8,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: '600',
+          marginBottom: 4,
         },
         headerShown: false,
         tabBarButton: HapticTab,
@@ -78,14 +80,11 @@ export default function TabLayout() {
           ),
         }}
       />
-      
-      {/* Hide groups from tab bar if it exists as a route file */}
       <Tabs.Screen
         name="groups"
         options={{
-          href: null,
+          href: null, // Hide from tab bar
         }}
-        
       />
     </Tabs>
   );

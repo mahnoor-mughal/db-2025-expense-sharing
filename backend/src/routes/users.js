@@ -15,4 +15,7 @@ router.post('/friends', userController.addFriend);
 // DELETE /api/users/friends - Remove friend
 router.delete('/friends', userController.removeFriend);
 
+// POST /api/users/check-emails - Check if users exist
+router.post('/check-emails', userController.checkUsersExist);
+
 module.exports = router;

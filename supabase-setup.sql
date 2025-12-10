@@ -43,7 +43,7 @@ CREATE TABLE groups (
 CREATE TABLE members (
     user_id INT REFERENCES users(user_id),
     group_id INT REFERENCES groups(group_id),
-    joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     deleted_at TIMESTAMP,
     PRIMARY KEY (user_id, group_id)
 );
@@ -86,7 +86,8 @@ CREATE TABLE balance (
     amount INT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT no_self_lend CHECK (lender <> borrower)
+    CONSTRAINT no_self_lend CHECK (lender <> borrower),
+    CONSTRAINT balance_group_lender_borrower_unique UNIQUE (group_id, lender, borrower)
 );
 
 -- STORED PROCEDURES
@@ -213,7 +214,7 @@ BEGIN
     VALUES(p_group_name, p_created_by, p_description, CURRENT_TIMESTAMP)
     RETURNING group_id INTO new_group_id;
 
-    INSERT INTO members(group_id, user_id, joined_at)
+    INSERT INTO members(group_id, user_id, created_at)
     VALUES (new_group_id, p_created_by, CURRENT_TIMESTAMP);
 
     RAISE NOTICE 'Group % created with ID % by user %', p_group_name, new_group_id, p_created_by;
@@ -257,7 +258,7 @@ BEGIN
 
     IF p_user_ids IS NOT NULL AND p_action IS NOT NULL THEN
         IF p_action = 'ADD' THEN
-            INSERT INTO members(user_id, group_id, joined_at)
+            INSERT INTO members(user_id, group_id, created_at)
             SELECT DISTINCT unnest(p_user_ids), p_group_id, CURRENT_TIMESTAMP
             ON CONFLICT (user_id, group_id) DO NOTHING;
 
@@ -716,11 +717,11 @@ RETURNS TABLE (
     user_id    users.user_id%TYPE,
     username   users.username%TYPE,
     email      users.email%TYPE,
-    joined_at  TIMESTAMP
+    created_at TIMESTAMP
 )
 LANGUAGE sql
 AS $$
-    SELECT u.user_id, u.username, u.email, m.joined_at
+    SELECT u.user_id, u.username, u.email, m.created_at
     FROM members m
     JOIN users u ON m.user_id = u.user_id
     WHERE m.group_id = p_group_id
@@ -745,4 +746,99 @@ AS $$
     WHERE t.group_id = p_group_id
       AND (t.paid_by = p_user_id OR t.paid_to = p_user_id)
     ORDER BY t.paid_at DESC;
+$$;
+
+-- Additional helper functions for backend
+CREATE OR REPLACE FUNCTION get_user_groups(p_user_id INT)
+RETURNS TABLE (
+    group_id INT,
+    group_name VARCHAR,
+    description TEXT,
+    created_at TIMESTAMP,
+    created_by INT
+)
+LANGUAGE sql
+AS $$
+    SELECT g.group_id, g.group_name, g.description, g.created_at, g.created_by
+    FROM groups g
+    JOIN members m ON g.group_id = m.group_id
+    WHERE m.user_id = p_user_id AND g.deleted_at IS NULL AND m.deleted_at IS NULL
+    ORDER BY g.created_at DESC;
+$$;
+
+CREATE OR REPLACE FUNCTION get_latest_group_by_creator(p_group_name VARCHAR, p_created_by INT)
+RETURNS TABLE (
+    group_id INT
+)
+LANGUAGE sql
+AS $$
+    SELECT group_id 
+    FROM groups 
+    WHERE group_name = p_group_name AND created_by = p_created_by 
+    ORDER BY created_at DESC 
+    LIMIT 1;
+$$;
+
+CREATE OR REPLACE FUNCTION get_user_by_email(p_email VARCHAR)
+RETURNS TABLE (
+    user_id INT,
+    username VARCHAR,
+    email VARCHAR,
+    password TEXT
+)
+LANGUAGE sql
+AS $$
+    SELECT user_id, username, email, password
+    FROM users
+    WHERE email = p_email;
+$$;
+
+CREATE OR REPLACE FUNCTION get_user_by_username(p_username VARCHAR)
+RETURNS TABLE (
+    user_id INT,
+    username VARCHAR,
+    email VARCHAR,
+    password TEXT
+)
+LANGUAGE sql
+AS $$
+    SELECT user_id, username, email, password
+    FROM users
+    WHERE username = p_username AND deleted_at IS NULL;
+$$;
+
+CREATE OR REPLACE FUNCTION get_all_user_expenses(p_user_id INT)
+RETURNS TABLE (
+    expense_id INT,
+    group_id INT,
+    group_name VARCHAR,
+    description VARCHAR,
+    amount INT,
+    paid_by INT,
+    payer_name VARCHAR,
+    expense_date TIMESTAMP
+)
+LANGUAGE sql
+AS $$
+    SELECT e.expense_id, e.group_id, g.group_name, e.description, e.amount,
+           e.paid_by, u.username as payer_name, e.expense_date
+    FROM expenses e
+    JOIN groups g ON e.group_id = g.group_id
+    JOIN users u ON e.paid_by = u.user_id
+    JOIN members m ON e.group_id = m.group_id
+    WHERE m.user_id = p_user_id AND e.deleted_at IS NULL AND g.deleted_at IS NULL AND m.deleted_at IS NULL
+    ORDER BY e.expense_date DESC;
+$$;
+
+CREATE OR REPLACE FUNCTION get_latest_expense(p_group_id INT, p_paid_by INT)
+RETURNS TABLE (
+    expense_id INT
+)
+LANGUAGE sql
+AS $$
+    SELECT expense_id 
+    FROM expenses 
+    WHERE group_id = p_group_id AND paid_by = p_paid_by 
+    ORDER BY created_at DESC 
+    LIMIT 1;
 $$;

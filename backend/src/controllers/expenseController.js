@@ -6,14 +6,7 @@ exports.getAllUserExpenses = async (req, res) => {
 
   try {
     const result = await pool.query(
-      `SELECT e.expense_id, e.group_id, g.group_name, e.description, e.amount, 
-              e.paid_by, u.username as payer_name, e.expense_date
-       FROM expenses e
-       JOIN groups g ON e.group_id = g.group_id
-       JOIN users u ON e.paid_by = u.user_id
-       JOIN members m ON e.group_id = m.group_id
-       WHERE m.user_id = $1 AND e.deleted_at IS NULL AND g.deleted_at IS NULL AND m.deleted_at IS NULL
-       ORDER BY e.expense_date DESC`,
+      'SELECT * FROM get_all_user_expenses($1)',
       [userId]
     );
 
@@ -38,7 +31,7 @@ exports.addExpense = async (req, res) => {
 
     // Get the newly created expense ID
     const expenseResult = await pool.query(
-      'SELECT expense_id FROM expenses WHERE group_id = $1 AND paid_by = $2 ORDER BY created_at DESC LIMIT 1',
+      'SELECT * FROM get_latest_expense($1, $2)',
       [groupId, userId]
     );
 

@@ -31,7 +31,7 @@ exports.login = async (req, res) => {
   try {
     // Get user from database
     const result = await pool.query(
-      'SELECT user_id, username, email, password FROM users WHERE username = $1 AND deleted_at IS NULL',
+      'SELECT * FROM get_user_by_username($1)',
       [username]
     );
 

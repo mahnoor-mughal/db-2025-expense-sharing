@@ -16,8 +16,8 @@ export interface GroupMember {
 
 class GroupService {
   // Create new group
-  async createGroup(groupName: string, description?: string): Promise<void> {
-    await api.post('/groups', { groupName, description });
+  async createGroup(groupName: string, description?: string, memberEmails?: string[]): Promise<void> {
+    await api.post('/groups', { groupName, description, memberEmails });
   }
 
   // Get user's groups
@@ -35,7 +35,7 @@ class GroupService {
   // Edit group
   async editGroup(
     groupId: number,
-    data: { groupName?: string; userIds?: number[]; action?: 'add' | 'remove' }
+    data: { groupName?: string; userIds?: number[]; action?: 'ADD' | 'REMOVE' }
   ): Promise<void> {
     await api.put(`/groups/${groupId}`, data);
   }

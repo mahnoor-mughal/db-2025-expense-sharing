@@ -22,6 +22,12 @@ class UserService {
   async removeFriend(friendEmail: string): Promise<void> {
     await api.delete('/users/friends', { data: { friendEmail } });
   }
+
+  // Check if users exist by emails
+  async checkUsersExist(emails: string[]): Promise<{ email: string; exists: boolean; userId?: number }[]> {
+    const response = await api.post('/users/check-emails', { emails });
+    return response.data.results || [];
+  }
 }
 
 export default new UserService();

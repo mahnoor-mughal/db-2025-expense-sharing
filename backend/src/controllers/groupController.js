@@ -3,36 +3,51 @@ const pool = require('../config/database');
 // Create group
 exports.createGroup = async (req, res) => {
   const userId = req.user.userId;
-  const { groupName, description } = req.body;
+  const { groupName, description, memberEmails } = req.body;
 
   try {
-    console.log('Creating group:', { groupName, userId, description });
-    
-    // Use direct INSERT instead of stored procedure to avoid trigger issues
-    console.log('Step 1: Inserting into groups table...');
-    const groupResult = await pool.query(
-      `INSERT INTO groups(group_name, created_by, description)
-       VALUES($1, $2, $3)
-       RETURNING group_id`,
+    // Create the group
+    await pool.query(
+      'CALL create_group($1, $2, $3)',
       [groupName, userId, description || null]
     );
-    
-    const groupId = groupResult.rows[0].group_id;
-    console.log('Step 1 SUCCESS: Group created with ID:', groupId);
-    
-    // Add creator as member
-    console.log('Step 2: Adding creator as member...');
-    await pool.query(
-      `INSERT INTO members(group_id, user_id)
-       VALUES($1, $2)`,
-      [groupId, userId]
-    );
-    console.log('Step 2 SUCCESS: Member added');
+
+    // If memberEmails are provided, add them to the group
+    if (memberEmails && Array.isArray(memberEmails) && memberEmails.length > 0) {
+      // Get the newly created group ID
+      const groupResult = await pool.query(
+        'SELECT * FROM get_latest_group_by_creator($1, $2)',
+        [groupName, userId]
+      );
+      
+      const groupId = groupResult.rows[0]?.group_id;
+      
+      if (groupId) {
+        // Get user IDs for the emails
+        const userIds = [];
+        for (const email of memberEmails) {
+          const userResult = await pool.query(
+            'SELECT * FROM get_user_by_email($1)',
+            [email]
+          );
+          if (userResult.rows.length > 0) {
+            userIds.push(userResult.rows[0].user_id);
+          }
+        }
+
+        // Add members to the group
+        if (userIds.length > 0) {
+          await pool.query(
+            'CALL edit_group_details($1, NULL, $2, $3)',
+            [groupId, userIds, 'ADD']
+          );
+        }
+      }
+    }
 
     res.status(201).json({ success: true, message: 'Group created successfully' });
   } catch (error) {
     console.error('❌ Error creating group:', error.message);
-    console.error('Stack:', error.stack);
     res.status(500).json({ error: 'Failed to create group', details: error.message });
   }
 };
@@ -43,11 +58,7 @@ exports.getUserGroups = async (req, res) => {
 
   try {
     const result = await pool.query(
-      `SELECT g.group_id, g.group_name, g.description, g.created_at, g.created_by
-       FROM groups g
-       JOIN members m ON g.group_id = m.group_id
-       WHERE m.user_id = $1 AND g.deleted_at IS NULL AND m.deleted_at IS NULL
-       ORDER BY g.created_at DESC`,
+      'SELECT * FROM get_user_groups($1)',
       [userId]
     );
 
@@ -98,6 +109,7 @@ exports.deleteGroup = async (req, res) => {
     await pool.query('CALL remove_group($1)', [groupId]);
     res.json({ success: true, message: 'Group deleted successfully' });
   } catch (error) {
-    res.status(500).json({ error: 'Failed to delete group' });
+    console.error('❌ Error deleting group:', error.message);
+    res.status(500).json({ error: 'Failed to delete group', details: error.message });
   }
 };
