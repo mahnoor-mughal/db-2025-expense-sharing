@@ -149,3 +149,43 @@ exports.getGroupBalances = async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch group balances' });
   }
 };
+
+// Get overall balance summary for user
+exports.getOverallBalanceSummary = async (req, res) => {
+  const userId = req.user.userId;
+
+  try {
+    const result = await pool.query(
+      'SELECT * FROM get_overall_balance_summary($1)',
+      [userId]
+    );
+
+    const summary = result.rows[0] || { 
+      total_you_owe: 0, 
+      total_youre_owed: 0, 
+      net_balance: 0 
+    };
+
+    res.json({ success: true, summary });
+  } catch (error) {
+    console.error('Error fetching balance summary:', error);
+    res.status(500).json({ error: 'Failed to fetch balance summary' });
+  }
+};
+
+// Get all transactions for a user
+exports.getAllTransactions = async (req, res) => {
+  const userId = req.user.userId;
+
+  try {
+    const result = await pool.query(
+      'SELECT * FROM get_all_user_transactions($1)',
+      [userId]
+    );
+
+    res.json({ success: true, transactions: result.rows });
+  } catch (error) {
+    console.error('Error fetching transactions:', error);
+    res.status(500).json({ error: 'Failed to fetch transactions' });
+  }
+};

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,32 +8,56 @@ import {
   Modal,
   TextInput,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
-
-// Dummy transaction data
-const dummyTransactions = [
-  { id: 1, description: 'Dinner at Pizza Hut', amount: 2500, date: '2024-01-15', type: 'expense' },
-  { id: 2, description: 'Movie tickets', amount: 1200, date: '2024-01-14', type: 'expense' },
-  { id: 3, description: 'Received from Ali', amount: 3000, date: '2024-01-10', type: 'income' },
-  { id: 4, description: 'Grocery shopping', amount: 4500, date: '2024-01-08', type: 'expense' },
-  { id: 5, description: 'Fuel', amount: 3500, date: '2023-12-20', type: 'expense' },
-  { id: 6, description: 'Coffee', amount: 500, date: '2023-11-15', type: 'expense' },
-];
+import paymentService, { CardInfo } from '../../services/paymentService';
+import expenseService, { Transaction } from '../../services/expenseService';
 
 export default function AccountScreen() {
   const { user, logout } = useAuth();
 
   const [cardModalVisible, setCardModalVisible] = useState(false);
-  const [cardHolder, setCardHolder] = useState('');
+  const [cardholderName, setCardholderName] = useState('');
   const [cardNumber, setCardNumber] = useState('');
   const [expiry, setExpiry] = useState('');
   const [cvv, setCvv] = useState('');
   
-  const [transactions] = useState(dummyTransactions);
-  const [filterPeriod, setFilterPeriod] = useState('all'); // 'all', 'day', 'month', 'year'
+  const [existingCard, setExistingCard] = useState<CardInfo | null>(null);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [filterPeriod, setFilterPeriod] = useState('all');
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      loadCardInfo();
+      loadTransactions();
+    }
+  }, [user]);
+
+  const loadCardInfo = async () => {
+    try {
+      const card = await paymentService.getCard();
+      setExistingCard(card);
+    } catch (error: any) {
+      if (error.response?.status !== 401 && error.response?.status !== 404) {
+        console.error('Error loading card:', error);
+      }
+    }
+  };
+
+  const loadTransactions = async () => {
+    try {
+      const data = await expenseService.getAllTransactions();
+      setTransactions(data);
+    } catch (error: any) {
+      if (error.response?.status !== 401) {
+        console.error('Error loading transactions:', error);
+      }
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert('Logout', 'Are you sure you want to logout?', [
@@ -42,19 +66,131 @@ export default function AccountScreen() {
     ]);
   };
 
-  const saveCard = () => {
-    if (!cardHolder || !cardNumber || !expiry || !cvv) {
-      Alert.alert('Missing Info', 'Please fill in all fields.');
+  const validateCardNumber = (number: string): boolean => {
+    const cleaned = number.replace(/\s/g, '');
+    return /^\d{16}$/.test(cleaned);
+  };
+
+  const validateCVV = (cvvValue: string): boolean => {
+    return /^\d{3}$/.test(cvvValue);
+  };
+
+  const validateExpiry = (expiryValue: string): boolean => {
+    if (!/^\d{2}\/\d{2}$/.test(expiryValue)) {
+      return false;
+    }
+    
+    const [month, year] = expiryValue.split('/').map(Number);
+    
+    // Validate month is between 1-12
+    if (month < 1 || month > 12) {
+      return false;
+    }
+    
+    const currentDate = new Date();
+    const currentYear = currentDate.getFullYear() % 100;
+    const currentMonth = currentDate.getMonth() + 1;
+    
+    // Card must not be expired (past or current month of past year)
+    if (year < currentYear) {
+      return false;
+    }
+    
+    if (year === currentYear && month < currentMonth) {
+      return false;
+    }
+    
+    return true;
+  };
+
+  const saveCard = async () => {
+    if (!cardholderName.trim()) {
+      Alert.alert('Invalid Input', 'Please enter cardholder name.');
       return;
     }
 
-    Alert.alert('Success', 'Card saved successfully!');
-    setCardModalVisible(false);
+    if (!validateCardNumber(cardNumber)) {
+      Alert.alert('Invalid Card Number', 'Card number must be 16 digits.');
+      return;
+    }
 
-    setCardHolder('');
+    if (!validateExpiry(expiry)) {
+      Alert.alert('Invalid Expiry', 'Card must have a valid future expiry date (MM/YY). Card cannot be expired.');
+      return;
+    }
+
+    if (!validateCVV(cvv)) {
+      Alert.alert('Invalid CVV', 'CVV must be 3 digits.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const cleanCardNumber = cardNumber.replace(/\s/g, '');
+      const [month, year] = expiry.split('/');
+      const expiryDate = `20${year}-${month}-01`;
+
+      if (existingCard) {
+        await paymentService.updateCard({
+          cardNumber: cleanCardNumber,
+          expiryDate,
+          cvv,
+        });
+        Alert.alert('Success', 'Card updated successfully!');
+      } else {
+        await paymentService.addCard({
+          cardNumber: cleanCardNumber,
+          expiryDate,
+          cvv,
+        });
+        Alert.alert('Success', 'Card added successfully!');
+      }
+
+      await loadCardInfo();
+      setCardModalVisible(false);
+      resetCardForm();
+    } catch (error: any) {
+      console.error('Save card error:', error);
+      
+      // Handle token expiration
+      if (error.response?.status === 401) {
+        Alert.alert(
+          'Session Expired', 
+          'Your session has expired. Please log in again.',
+          [
+            {
+              text: 'OK',
+              onPress: () => logout()
+            }
+          ]
+        );
+      } else {
+        Alert.alert('Error', error.response?.data?.error || 'Failed to save card. Please try again.');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resetCardForm = () => {
+    setCardholderName('');
     setCardNumber('');
     setExpiry('');
     setCvv('');
+  };
+
+  const openCardModal = () => {
+    if (existingCard) {
+      const expiryDate = new Date(existingCard.expiry_date);
+      const month = String(expiryDate.getMonth() + 1).padStart(2, '0');
+      const year = String(expiryDate.getFullYear()).slice(-2);
+      
+      setCardNumber(existingCard.card_number.replace(/(\d{4})/g, '$1 ').trim());
+      setExpiry(`${month}/${year}`);
+      setCvv(existingCard.cvv);
+      setCardholderName(''); // Don't store cardholder name in DB
+    }
+    setCardModalVisible(true);
   };
 
   const filterTransactions = () => {
@@ -63,7 +199,7 @@ export default function AccountScreen() {
     if (filterPeriod === 'all') return transactions;
     
     return transactions.filter(transaction => {
-      const txDate = new Date(transaction.date);
+      const txDate = new Date(transaction.paid_at);
       
       if (filterPeriod === 'day') {
         return txDate.toDateString() === now.toDateString();
@@ -85,6 +221,18 @@ export default function AccountScreen() {
       day: 'numeric', 
       year: 'numeric' 
     });
+  };
+
+  const getTransactionDescription = (transaction: Transaction) => {
+    if (transaction.paid_by === user?.id) {
+      return `Paid to ${transaction.paid_to_username}`;
+    } else {
+      return `Received from ${transaction.paid_by_username}`;
+    }
+  };
+
+  const getTransactionType = (transaction: Transaction): 'expense' | 'income' => {
+    return transaction.paid_by === user?.id ? 'expense' : 'income';
   };
 
   const filteredTransactions = filterTransactions();
@@ -113,10 +261,12 @@ export default function AccountScreen() {
 
             <TouchableOpacity
               style={styles.menuItem}
-              onPress={() => setCardModalVisible(true)}
+              onPress={openCardModal}
             >
               <Ionicons name="card-outline" size={24} color="#598fb6ff" />
-              <Text style={styles.menuText}>Add Card Details</Text>
+              <Text style={styles.menuText}>
+                {existingCard ? 'Update Card Details' : 'Add Card Details'}
+              </Text>
               <Ionicons name="chevron-forward" size={24} color="#598fb6ff" />
             </TouchableOpacity>
           </View>
@@ -172,27 +322,33 @@ export default function AccountScreen() {
                   <Text style={styles.emptyText}>No transactions found</Text>
                 </View>
               ) : (
-                filteredTransactions.map((transaction) => (
-                  <View key={transaction.id} style={styles.transactionItem}>
-                    <View style={styles.transactionIcon}>
-                      <Ionicons 
-                        name={transaction.type === 'expense' ? 'arrow-up-outline' : 'arrow-down-outline'} 
-                        size={20} 
-                        color={transaction.type === 'expense' ? '#E53935' : '#4CAF50'} 
-                      />
+                filteredTransactions.map((transaction) => {
+                  const txType = getTransactionType(transaction);
+                  const description = getTransactionDescription(transaction);
+                  const groupInfo = transaction.group_name ? ` (${transaction.group_name})` : '';
+                  
+                  return (
+                    <View key={transaction.trans_id} style={styles.transactionItem}>
+                      <View style={styles.transactionIcon}>
+                        <Ionicons 
+                          name={txType === 'expense' ? 'arrow-up-outline' : 'arrow-down-outline'} 
+                          size={20} 
+                          color={txType === 'expense' ? '#E53935' : '#4CAF50'} 
+                        />
+                      </View>
+                      <View style={styles.transactionDetails}>
+                        <Text style={styles.transactionDescription}>{description}{groupInfo}</Text>
+                        <Text style={styles.transactionDate}>{formatDate(transaction.paid_at)}</Text>
+                      </View>
+                      <Text style={[
+                        styles.transactionAmount,
+                        txType === 'expense' ? styles.expenseAmount : styles.incomeAmount
+                      ]}>
+                        {txType === 'expense' ? '-' : '+'}Rs {transaction.amount}
+                      </Text>
                     </View>
-                    <View style={styles.transactionDetails}>
-                      <Text style={styles.transactionDescription}>{transaction.description}</Text>
-                      <Text style={styles.transactionDate}>{formatDate(transaction.date)}</Text>
-                    </View>
-                    <Text style={[
-                      styles.transactionAmount,
-                      transaction.type === 'expense' ? styles.expenseAmount : styles.incomeAmount
-                    ]}>
-                      {transaction.type === 'expense' ? '-' : '+'}₨{transaction.amount}
-                    </Text>
-                  </View>
-                ))
+                  );
+                })
               )}
             </View>
           </View>
@@ -237,46 +393,81 @@ export default function AccountScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Add Card</Text>
+            <Text style={styles.modalTitle}>
+              {existingCard ? 'Update Card' : 'Add Card'}
+            </Text>
 
             <TextInput
               style={styles.input}
               placeholder="Cardholder Name"
-              value={cardHolder}
-              onChangeText={setCardHolder}
+              value={cardholderName}
+              onChangeText={setCardholderName}
             />
 
             <TextInput
               style={styles.input}
-              placeholder="Card Number"
+              placeholder="Card Number (16 digits)"
               keyboardType="numeric"
               value={cardNumber}
-              onChangeText={setCardNumber}
+              onChangeText={(text) => {
+                const cleaned = text.replace(/\s/g, '');
+                const limited = cleaned.slice(0, 16);
+                const formatted = limited.replace(/(\d{4})/g, '$1 ').trim();
+                setCardNumber(formatted);
+              }}
+              maxLength={19}
             />
 
             <TextInput
               style={styles.input}
               placeholder="Expiry (MM/YY)"
+              keyboardType="numeric"
               value={expiry}
-              onChangeText={setExpiry}
+              onChangeText={(text) => {
+                const cleaned = text.replace(/\D/g, '');
+                const limited = cleaned.slice(0, 4);
+                if (limited.length >= 2) {
+                  setExpiry(limited.slice(0, 2) + '/' + limited.slice(2));
+                } else {
+                  setExpiry(limited);
+                }
+              }}
+              maxLength={5}
             />
 
             <TextInput
               style={styles.input}
-              placeholder="CVV"
+              placeholder="CVV (3 digits)"
               secureTextEntry
               keyboardType="numeric"
               value={cvv}
-              onChangeText={setCvv}
+              onChangeText={(text) => {
+                const cleaned = text.replace(/\D/g, '');
+                setCvv(cleaned.slice(0, 3));
+              }}
+              maxLength={3}
             />
 
-            <TouchableOpacity style={styles.saveButton} onPress={saveCard}>
-              <Text style={styles.saveButtonText}>Save Card</Text>
+            <TouchableOpacity 
+              style={[styles.saveButton, loading && styles.saveButtonDisabled]} 
+              onPress={saveCard}
+              disabled={loading}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.saveButtonText}>
+                  {existingCard ? 'Update Card' : 'Save Card'}
+                </Text>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.closeButton}
-              onPress={() => setCardModalVisible(false)}
+              onPress={() => {
+                setCardModalVisible(false);
+                resetCardForm();
+              }}
             >
               <Text style={styles.closeButtonText}>Cancel</Text>
             </TouchableOpacity>
@@ -513,6 +704,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     marginTop: 8,
+  },
+  saveButtonDisabled: {
+    backgroundColor: "#ccc",
   },
   saveButtonText: {
     color: "#fff",

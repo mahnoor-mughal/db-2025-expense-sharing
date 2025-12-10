@@ -842,3 +842,20 @@ AS $$
     ORDER BY created_at DESC 
     LIMIT 1;
 $$;
+
+CREATE OR REPLACE FUNCTION get_overall_balance_summary(p_user_id INT)
+RETURNS TABLE (
+    total_you_owe NUMERIC,
+    total_youre_owed NUMERIC,
+    net_balance NUMERIC
+)
+LANGUAGE sql
+AS $$
+    SELECT 
+        COALESCE(SUM(CASE WHEN borrower = p_user_id THEN amount ELSE 0 END), 0) as total_you_owe,
+        COALESCE(SUM(CASE WHEN lender = p_user_id THEN amount ELSE 0 END), 0) as total_youre_owed,
+        COALESCE(SUM(CASE WHEN lender = p_user_id THEN amount ELSE -amount END), 0) as net_balance
+    FROM balance
+    WHERE (lender = p_user_id OR borrower = p_user_id)
+      AND amount > 0;
+$$;

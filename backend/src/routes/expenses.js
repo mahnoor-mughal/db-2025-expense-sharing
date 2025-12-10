@@ -24,6 +24,12 @@ router.get('/balance/:groupId', expenseController.getUserBalance);
 // GET /api/expenses/balances/:groupId - Get all balances in group
 router.get('/balances/:groupId', expenseController.getGroupBalances);
 
+// GET /api/expenses/summary - Get overall balance summary for user
+router.get('/summary', expenseController.getOverallBalanceSummary);
+
+// GET /api/expenses/transactions - Get all transactions for user
+router.get('/transactions', expenseController.getAllTransactions);
+
 // PUT /api/expenses/:expenseId - Edit expense
 router.put('/:expenseId', expenseController.editExpense);
 

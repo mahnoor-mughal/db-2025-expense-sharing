@@ -1,11 +1,50 @@
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from "react-native";
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../contexts/AuthContext";
+import expenseService from "../../services/expenseService";
+import { useFocusEffect } from "@react-navigation/native";
 
 export default function HomeScreen() {
   const { user, logout } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [balanceSummary, setBalanceSummary] = useState({
+    total_you_owe: 0,
+    total_youre_owed: 0,
+    net_balance: 0
+  });
+
+  useEffect(() => {
+    if (user) {
+      loadBalanceSummary();
+    }
+  }, [user]);
+
+  // Reload balance when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      if (user) {
+        loadBalanceSummary();
+      }
+    }, [user])
+  );
+
+  const loadBalanceSummary = async () => {
+    if (!user) return;
+    
+    try {
+      setLoading(true);
+      const summary = await expenseService.getBalanceSummary();
+      setBalanceSummary(summary);
+    } catch (error: any) {
+      if (error.response?.status !== 401) {
+        console.error('Failed to load balance summary:', error);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -40,19 +79,25 @@ export default function HomeScreen() {
         {/* Balance */}
         <View style={styles.balanceBox}>
           <Text style={styles.boxTitle}>Your Balance</Text>
-          <Text style={styles.amount}>Rs 0</Text>
+          <Text style={styles.amount}>
+            Rs {loading ? '...' : Number(balanceSummary.net_balance).toFixed(0)}
+          </Text>
         </View>
 
         {/* Owe / Owed Boxes */}
         <View style={styles.row}>
           <View style={[styles.smallBox, styles.oweBox]}>
             <Text style={styles.boxTitle}>You Owe</Text>
-            <Text style={styles.subAmount}>Rs 0</Text>
+            <Text style={styles.subAmount}>
+              Rs {loading ? '...' : Number(balanceSummary.total_you_owe).toFixed(0)}
+            </Text>
           </View>
 
           <View style={[styles.smallBox, styles.owedBox]}>
-            <Text style={styles.boxTitle}>You're Owed</Text>
-            <Text style={styles.subAmount}>Rs 0</Text>
+            <Text style={styles.boxTitle}>You&apos;re Owed</Text>
+            <Text style={styles.subAmount}>
+              Rs {loading ? '...' : Number(balanceSummary.total_youre_owed).toFixed(0)}
+            </Text>
           </View>
         </View>
       </View>
@@ -62,7 +107,7 @@ export default function HomeScreen() {
         <View style={styles.pullHandle} />
         <Ionicons name="chevron-up" size={26} color="#777" style={{ marginBottom: 6 }} />
 
-        <Text style={styles.whatsNewTitle}>What's New</Text>
+        <Text style={styles.whatsNewTitle}>What&apos;s New</Text>
         <Text style={styles.whatsNewText}>
           No recent activity yet.
         </Text>

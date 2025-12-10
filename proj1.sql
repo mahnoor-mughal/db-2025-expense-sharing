@@ -860,3 +860,60 @@ AS $$
       AND (t.paid_by = p_user_id OR t.paid_to = p_user_id)
     ORDER BY t.paid_at DESC;
 $$;
+
+-- Get all transactions for a user across all groups
+CREATE OR REPLACE FUNCTION get_all_user_transactions(
+    p_user_id users.user_id%TYPE
+)
+RETURNS TABLE (
+    trans_id        transactions.trans_id%TYPE,
+    paid_by         users.user_id%TYPE,
+    paid_by_username users.username%TYPE,
+    paid_to         users.user_id%TYPE,
+    paid_to_username users.username%TYPE,
+    amount          transactions.amount%TYPE,
+    paid_at         TIMESTAMP,
+    group_id        groups.group_id%TYPE,
+    group_name      groups.group_name%TYPE
+)
+LANGUAGE sql
+AS $$
+    -- Returns all transactions where the user either paid or received money
+    -- Includes usernames and group details for display
+    SELECT 
+        t.trans_id,
+        t.paid_by,
+        u1.username as paid_by_username,
+        t.paid_to,
+        u2.username as paid_to_username,
+        t.amount,
+        t.paid_at,
+        t.group_id,
+        g.group_name
+    FROM transactions t
+    JOIN users u1 ON t.paid_by = u1.user_id
+    JOIN users u2 ON t.paid_to = u2.user_id
+    LEFT JOIN groups g ON t.group_id = g.group_id
+    WHERE t.paid_by = p_user_id OR t.paid_to = p_user_id
+    ORDER BY t.paid_at DESC;
+$$;
+
+-- Get user's card information
+CREATE OR REPLACE FUNCTION get_user_card_info(
+    p_user_id users.user_id%TYPE
+)
+RETURNS TABLE (
+    card_id      card_info.card_id%TYPE,
+    card_number  card_info.card_number%TYPE,
+    expiry_date  card_info.expiry_date%TYPE,
+    cvv          card_info.cvv%TYPE,
+    created_at   TIMESTAMP
+)
+LANGUAGE sql
+AS $$
+    -- Returns card information for a specific user
+    -- Returns empty if no card exists
+    SELECT card_id, card_number, expiry_date, cvv, created_at
+    FROM card_info
+    WHERE user_id = p_user_id;
+$$;

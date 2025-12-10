@@ -18,6 +18,24 @@ export interface Balance {
   amount_owed: number;
 }
 
+export interface BalanceSummary {
+  total_you_owe: number;
+  total_youre_owed: number;
+  net_balance: number;
+}
+
+export interface Transaction {
+  trans_id: number;
+  paid_by: number;
+  paid_by_username: string;
+  paid_to: number;
+  paid_to_username: string;
+  amount: number;
+  paid_at: string;
+  group_id: number;
+  group_name: string;
+}
+
 class ExpenseService {
   // Add new expense
   async addExpense(groupId: number, amount: number, description?: string): Promise<number> {
@@ -53,6 +71,22 @@ class ExpenseService {
   async getGroupBalances(groupId: number): Promise<Balance[]> {
     const response = await api.get(`/expenses/balances/${groupId}`);
     return response.data.balances || [];
+  }
+
+  // Get overall balance summary
+  async getBalanceSummary(): Promise<BalanceSummary> {
+    const response = await api.get('/expenses/summary');
+    return response.data.summary || { 
+      total_you_owe: 0, 
+      total_youre_owed: 0, 
+      net_balance: 0 
+    };
+  }
+
+  // Get all transactions for user
+  async getAllTransactions(): Promise<Transaction[]> {
+    const response = await api.get('/expenses/transactions');
+    return response.data.transactions || [];
   }
 
   // Edit expense
